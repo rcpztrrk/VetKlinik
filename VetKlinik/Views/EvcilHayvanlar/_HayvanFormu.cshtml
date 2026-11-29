@@ -1,0 +1,40 @@
+@model VetKlinik.Models.EvcilHayvan
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="Ad" class="form-label"></label>
+    <input asp-for="Ad" class="form-control" />
+    <span asp-validation-for="Ad" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Tur" class="form-label"></label>
+    <select asp-for="Tur" class="form-select">
+        <option value="">Seçiniz</option>
+        <option value="Kedi">Kedi</option>
+        <option value="Köpek">Köpek</option>
+        <option value="Kuş">Kuş</option>
+        <option value="Tavşan">Tavşan</option>
+        <option value="Diğer">Diğer</option>
+    </select>
+    <span asp-validation-for="Tur" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Irk" class="form-label"></label>
+    <input asp-for="Irk" class="form-control" />
+    <span asp-validation-for="Irk" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="DogumTarihi" class="form-label"></label>
+    <input asp-for="DogumTarihi" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+    <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Kilo" class="form-label"></label>
+    <input asp-for="Kilo" class="form-control" />
+    <span asp-validation-for="Kilo" class="text-danger"></span>
+</div>

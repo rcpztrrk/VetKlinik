@@ -1,0 +1,23 @@
+@model VetKlinik.Models.EvcilHayvan
+@{
+    ViewData["Title"] = "Evcil Hayvanı Sil";
+}
+
+<h1>Evcil Hayvanı Sil</h1>
+
+<div class="alert alert-warning">Bu kaydı ve aşı kayıtlarını silmek istediğine emin misin?</div>
+
+<dl class="row">
+    <dt class="col-sm-3">Adı</dt>
+    <dd class="col-sm-9">@Model.Ad</dd>
+    <dt class="col-sm-3">Tür</dt>
+    <dd class="col-sm-9">@Model.Tur</dd>
+    <dt class="col-sm-3">Irk</dt>
+    <dd class="col-sm-9">@Model.Irk</dd>
+</dl>
+
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Sil</button>
+    <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+</form>
