@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Servisler;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,9 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     .AddRoles<IdentityRole>()   // rol bazli yetkilendirme icin
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
+
+// randevu kuralları tek yerde, her istekte yeni bir nesne (DbContext ile aynı ömür)
+builder.Services.AddScoped<RandevuServisi>();
 
 var app = builder.Build();
 

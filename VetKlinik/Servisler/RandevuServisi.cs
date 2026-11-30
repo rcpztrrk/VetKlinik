@@ -1,0 +1,120 @@
+using Microsoft.EntityFrameworkCore;
+using VetKlinik.Data;
+using VetKlinik.Models;
+
+namespace VetKlinik.Servisler
+{
+    // Randevu kuralları burada toplandı. MVC sayfaları, REST API ve MCP aynı sınıfı kullanacak.
+    public class RandevuServisi
+    {
+        // randevu saatleri 15 dakikalık aralıklarla veriliyor
+        public const int AralikDakika = 15;
+
+        private readonly ApplicationDbContext _db;
+
+        public RandevuServisi(ApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        // Seçilen gün için hekimin boş olduğu başlangıç saatlerini döner
+        public async Task<List<TimeOnly>> UygunSaatleriGetir(int veterinerId, int hizmetId, DateOnly gun)
+        {
+            var saatler = new List<TimeOnly>();
+
+            var veteriner = await _db.Veterinerler
+                .Include(v => v.Hizmetler)
+                .FirstOrDefaultAsync(v => v.Id == veterinerId);
+            var hizmet = await _db.Hizmetler.FindAsync(hizmetId);
+
+            if (veteriner == null || hizmet == null)
+                return saatler;
+
+            // hekim bu hizmeti vermiyorsa boş liste
+            if (!veteriner.Hizmetler.Any(h => h.Id == hizmetId))
+                return saatler;
+
+            // hem kliniğin hem hekimin açık olduğu saat aralığı
+            var klinik = await _db.Klinikler.FirstAsync();
+            int baslangicDk = Math.Max(Dakika(klinik.AcilisSaati), Dakika(veteriner.BaslangicSaati));
+            int bitisDk = Math.Min(Dakika(klinik.KapanisSaati), Dakika(veteriner.BitisSaati));
+
+            var randevular = await GununRandevulari(veterinerId, gun);
+
+            // hizmet bitmeden mesai bitmeyecek şekilde saatleri tek tek dene
+            for (int dk = baslangicDk; dk + hizmet.SureDakika <= bitisDk; dk += AralikDakika)
+            {
+                var saat = new TimeOnly(dk / 60, dk % 60);
+                var baslangic = gun.ToDateTime(saat);
+
+                if (baslangic <= DateTime.Now)
+                    continue;   // geçmiş saat
+
+                if (!Cakisiyor(randevular, baslangic, hizmet.SureDakika))
+                    saatler.Add(saat);
+            }
+
+            return saatler;
+        }
+
+        // Yeni randevu oluşturur. Başarılıysa randevuyu, değilse hata mesajını döner.
+        public async Task<(Randevu? Randevu, string? Hata)> RandevuOlustur(
+            string sahipId, int evcilHayvanId, int hizmetId, int veterinerId, DateTime baslangic)
+        {
+            var hayvan = await _db.EvcilHayvanlar.FindAsync(evcilHayvanId);
+            if (hayvan == null || hayvan.SahipId != sahipId)
+                return (null, "Evcil hayvan bulunamadı.");
+
+            var hizmet = await _db.Hizmetler.FindAsync(hizmetId);
+            if (hizmet == null)
+                return (null, "Hizmet bulunamadı.");
+
+            // mesai, geçmiş saat ve çakışma kontrolleri UygunSaatleriGetir içinde yapılıyor
+            var uygunSaatler = await UygunSaatleriGetir(veterinerId, hizmetId, DateOnly.FromDateTime(baslangic));
+            if (!uygunSaatler.Contains(TimeOnly.FromDateTime(baslangic)))
+                return (null, "Seçilen saat uygun değil. Hekim o saatte dolu ya da mesai dışında olabilir.");
+
+            var randevu = new Randevu
+            {
+                EvcilHayvanId = evcilHayvanId,
+                HizmetId = hizmetId,
+                VeterinerId = veterinerId,
+                Tarih = baslangic,
+                SureDakika = hizmet.SureDakika,   // o anki süre ve ücret saklanıyor
+                Ucret = hizmet.Ucret,
+                Durum = RandevuDurumu.Bekliyor
+            };
+
+            _db.Randevular.Add(randevu);
+            await _db.SaveChangesAsync();
+            return (randevu, null);
+        }
+
+        // Reddedilenler hariç, hekimin o günkü randevuları
+        private async Task<List<Randevu>> GununRandevulari(int veterinerId, DateOnly gun)
+        {
+            var gunBasi = gun.ToDateTime(TimeOnly.MinValue);
+            var ertesiGun = gunBasi.AddDays(1);
+
+            return await _db.Randevular
+                .Where(r => r.VeterinerId == veterinerId
+                         && r.Durum != RandevuDurumu.Reddedildi
+                         && r.Tarih >= gunBasi && r.Tarih < ertesiGun)
+                .ToListAsync();
+        }
+
+        // İki zaman aralığı çakışıyor mu? (yeni başlangıç < eski bitiş VE eski başlangıç < yeni bitiş)
+        private static bool Cakisiyor(List<Randevu> randevular, DateTime baslangic, int sureDakika)
+        {
+            var bitis = baslangic.AddMinutes(sureDakika);
+
+            return randevular.Any(r => baslangic < r.Tarih.AddMinutes(r.SureDakika)
+                                    && r.Tarih < bitis);
+        }
+
+        private static int Dakika(TimeOnly saat)
+        {
+            return saat.Hour * 60 + saat.Minute;
+        }
+    }
+}
