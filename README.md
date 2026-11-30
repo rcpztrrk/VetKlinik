@@ -109,7 +109,7 @@ Notlar:
 - [x] Hizmetler: listeleme herkese açık, ekleme/düzenleme/silme sadece Admin
 - [x] Veterinerler: hekim ekleme, hekime giriş hesabı açma, verebildiği hizmetler, mesai saati kontrolü
 - [x] Evcil hayvanlar: üye kendi hayvanlarını ekler/düzenler/siler, başka üyenin kaydına adres çubuğundan id değiştirerek erişemez (404 döner)
-- [ ] Aşı kayıtları
+- [x] Aşı kayıtları: kaydı Admin ve Veteriner girer, üye sadece kendi hayvanının aşılarını görür
 - [ ] Randevu (müsaitlik, süreye göre çakışma kontrolü, onay/red, muayene notu)
 - [ ] REST API (DTO, LINQ ile filtreleme)
 - [ ] MCP sunucusu

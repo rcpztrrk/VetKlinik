@@ -2,9 +2,11 @@
 @{
     ViewData["Title"] = "Evcil Hayvanlar";
     bool adminMi = User.IsInRole("Admin");
+    bool uyeMi = User.IsInRole("Uye");
+    bool personelMi = adminMi || User.IsInRole("Veteriner");
 }
 
-<h1>@(adminMi ? "Evcil Hayvanlar" : "Evcil Hayvanlarım")</h1>
+<h1>@(personelMi ? "Evcil Hayvanlar" : "Evcil Hayvanlarım")</h1>
 
 @if (TempData["Mesaj"] != null)
 {
@@ -15,7 +17,7 @@
     <div class="alert alert-danger">@TempData["Hata"]</div>
 }
 
-@if (!adminMi)
+@if (uyeMi)
 {
     <p><a asp-action="Create" class="btn btn-primary">Yeni Hayvan Ekle</a></p>
 }
@@ -34,7 +36,7 @@ else
                 <th>Irk</th>
                 <th>Doğum Tarihi</th>
                 <th>Kilo</th>
-                @if (adminMi)
+                @if (personelMi)
                 {
                     <th>Sahibi</th>
                 }
@@ -50,13 +52,17 @@ else
                     <td>@e.Irk</td>
                     <td>@e.DogumTarihi.ToString("dd.MM.yyyy")</td>
                     <td>@e.Kilo.ToString("0.##") kg</td>
-                    @if (adminMi)
+                    @if (personelMi)
                     {
                         <td>@e.Sahip?.Email</td>
                     }
                     <td class="text-end">
-                        <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
-                        <a asp-action="Delete" asp-route-id="@e.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        <a asp-controller="AsiKayitlari" asp-action="Index" asp-route-hayvanId="@e.Id" class="btn btn-sm btn-outline-primary">Aşılar</a>
+                        @if (adminMi || uyeMi)
+                        {
+                            <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@e.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        }
                     </td>
                 </tr>
             }

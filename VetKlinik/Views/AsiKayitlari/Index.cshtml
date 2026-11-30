@@ -1,0 +1,57 @@
+@model VetKlinik.Models.EvcilHayvan
+@{
+    ViewData["Title"] = "Aşı Kayıtları";
+    bool personelMi = User.IsInRole("Admin") || User.IsInRole("Veteriner");
+}
+
+<h1>@Model.Ad - Aşı Kayıtları</h1>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+
+@if (personelMi)
+{
+    <p><a asp-action="Create" asp-route-hayvanId="@Model.Id" class="btn btn-primary">Yeni Aşı Kaydı</a></p>
+}
+
+@if (!Model.AsiKayitlari.Any())
+{
+    <p>Bu hayvana ait aşı kaydı yok.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Aşı</th>
+                <th>Yapıldığı Tarih</th>
+                <th>Sonraki Doz</th>
+                @if (personelMi)
+                {
+                    <th></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in Model.AsiKayitlari.OrderByDescending(a => a.YapildigiTarih))
+            {
+                <tr>
+                    <td>@a.AsiAdi</td>
+                    <td>@a.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                    <td>@(a.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
+                    @if (personelMi)
+                    {
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@a.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<a asp-controller="EvcilHayvanlar" asp-action="Index">Evcil hayvanlara dön</a>

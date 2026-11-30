@@ -7,8 +7,8 @@ using VetKlinik.Models;
 
 namespace VetKlinik.Controllers
 {
-    // Üye sadece kendi hayvanlarını yönetir, Admin hepsini görebilir
-    [Authorize(Roles = VeriTohumlayici.AdminRol + "," + VeriTohumlayici.UyeRol)]
+    // Üye sadece kendi hayvanlarını yönetir, Admin hepsini yönetir, Veteriner sadece listeler
+    [Authorize(Roles = VeriTohumlayici.AdminRol + "," + VeriTohumlayici.VeterinerRol + "," + VeriTohumlayici.UyeRol)]
     public class EvcilHayvanlarController : Controller
     {
         private readonly ApplicationDbContext _db;
@@ -24,7 +24,8 @@ namespace VetKlinik.Controllers
         {
             var sorgu = _db.EvcilHayvanlar.Include(e => e.Sahip).AsQueryable();
 
-            if (!User.IsInRole(VeriTohumlayici.AdminRol))
+            bool personelMi = User.IsInRole(VeriTohumlayici.AdminRol) || User.IsInRole(VeriTohumlayici.VeterinerRol);
+            if (!personelMi)
             {
                 var kullaniciId = _userManager.GetUserId(User);
                 sorgu = sorgu.Where(e => e.SahipId == kullaniciId);
@@ -60,6 +61,7 @@ namespace VetKlinik.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [Authorize(Roles = VeriTohumlayici.AdminRol + "," + VeriTohumlayici.UyeRol)]
         public async Task<IActionResult> Edit(int id)
         {
             var hayvan = await HayvanBul(id);
@@ -71,6 +73,7 @@ namespace VetKlinik.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = VeriTohumlayici.AdminRol + "," + VeriTohumlayici.UyeRol)]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Ad,Tur,Irk,DogumTarihi,Kilo")] EvcilHayvan form)
         {
             if (id != form.Id)
@@ -98,6 +101,7 @@ namespace VetKlinik.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [Authorize(Roles = VeriTohumlayici.AdminRol + "," + VeriTohumlayici.UyeRol)]
         public async Task<IActionResult> Delete(int id)
         {
             var hayvan = await HayvanBul(id);
@@ -109,6 +113,7 @@ namespace VetKlinik.Controllers
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = VeriTohumlayici.AdminRol + "," + VeriTohumlayici.UyeRol)]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var hayvan = await HayvanBul(id);
