@@ -12,6 +12,8 @@ namespace VetKlinik.Controllers
     [Authorize]
     public class RandevularController : Controller
     {
+        private const string Personel = VeriTohumlayici.AdminRol + "," + VeriTohumlayici.VeterinerRol;
+
         private readonly ApplicationDbContext _db;
         private readonly UserManager<IdentityUser> _userManager;
         private readonly RandevuServisi _randevuServisi;
@@ -87,6 +89,108 @@ namespace VetKlinik.Controllers
 
             await ListeleriHazirla(form);
             return View(form);
+        }
+
+        // Randevu detayı ve muayene notu. Herkes sadece kendisiyle ilgili randevuyu açabilir.
+        public async Task<IActionResult> Detay(int id)
+        {
+            var randevu = await RandevuBul(id);
+            if (randevu == null)
+                return NotFound();
+
+            return View(randevu);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = Personel)]
+        public async Task<IActionResult> Onayla(int id)
+        {
+            return await DurumuDegistir(id, RandevuDurumu.Onaylandi, "Randevu onaylandı.");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = Personel)]
+        public async Task<IActionResult> Reddet(int id)
+        {
+            return await DurumuDegistir(id, RandevuDurumu.Reddedildi, "Randevu reddedildi.");
+        }
+
+        [Authorize(Roles = Personel)]
+        public async Task<IActionResult> Muayene(int id)
+        {
+            var randevu = await RandevuBul(id);
+            if (randevu == null)
+                return NotFound();
+
+            return View(randevu);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = Personel)]
+        public async Task<IActionResult> Muayene(int id, string? muayeneNotu)
+        {
+            var randevu = await RandevuBul(id);
+            if (randevu == null)
+                return NotFound();
+
+            if (muayeneNotu != null && muayeneNotu.Length > 1000)
+            {
+                ModelState.AddModelError("", "Muayene notu en fazla 1000 karakter olabilir.");
+                return View(randevu);
+            }
+
+            var hata = await _randevuServisi.MuayeneyiTamamla(id, muayeneNotu);
+            if (hata != null)
+            {
+                ModelState.AddModelError("", hata);
+                return View(randevu);
+            }
+
+            TempData["Mesaj"] = "Muayene notu kaydedildi, randevu tamamlandı.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        private async Task<IActionResult> DurumuDegistir(int id, RandevuDurumu yeniDurum, string mesaj)
+        {
+            var randevu = await RandevuBul(id);
+            if (randevu == null)
+                return NotFound();
+
+            var hata = await _randevuServisi.DurumDegistir(id, yeniDurum);
+            if (hata == null)
+                TempData["Mesaj"] = mesaj;
+            else
+                TempData["Hata"] = hata;
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Randevuyu getirir. Admin hepsini, hekim kendisine geleni, üye kendi hayvanınınkini görebilir.
+        // Yetkisi yoksa null döner, böylece adres çubuğunda id değiştirmek işe yaramaz.
+        private async Task<Randevu?> RandevuBul(int id)
+        {
+            var randevu = await _db.Randevular
+                .Include(r => r.EvcilHayvan)
+                .Include(r => r.Hizmet)
+                .Include(r => r.Veteriner)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (randevu == null)
+                return null;
+
+            var kullaniciId = _userManager.GetUserId(User);
+
+            if (User.IsInRole(VeriTohumlayici.AdminRol))
+                return randevu;
+            if (User.IsInRole(VeriTohumlayici.VeterinerRol) && randevu.Veteriner!.KullaniciId == kullaniciId)
+                return randevu;
+            if (User.IsInRole(VeriTohumlayici.UyeRol) && randevu.EvcilHayvan!.SahipId == kullaniciId)
+                return randevu;
+
+            return null;
         }
 
         // Formda hizmet seçilince çağrılır: o hizmeti veren hekimler (JSON)

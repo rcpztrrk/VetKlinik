@@ -110,7 +110,7 @@ Notlar:
 - [x] Veterinerler: hekim ekleme, hekime giriş hesabı açma, verebildiği hizmetler, mesai saati kontrolü
 - [x] Evcil hayvanlar: üye kendi hayvanlarını ekler/düzenler/siler, başka üyenin kaydına adres çubuğundan id değiştirerek erişemez (404 döner)
 - [x] Aşı kayıtları: kaydı Admin ve Veteriner girer, üye sadece kendi hayvanının aşılarını görür
-- [ ] Randevu (müsaitlik, süreye göre çakışma kontrolü, onay/red, muayene notu)
+- [x] Randevu: uygun saatlerin listelenmesi, hekim mesaisi ve hizmet süresine göre çakışma kontrolü, hekim/admin onayı veya reddi, muayene notu. Kurallar `Servisler/RandevuServisi.cs` içinde
 - [ ] REST API (DTO, LINQ ile filtreleme)
 - [ ] MCP sunucusu
 - [ ] Ekran görüntüleri

@@ -1,0 +1,26 @@
+@model VetKlinik.Models.Randevu
+@{
+    ViewData["Title"] = "Muayene Notu";
+}
+
+<h1>Muayene Notu</h1>
+
+<partial name="_RandevuBilgisi" model="Model" />
+
+<div class="row">
+    <div class="col-md-8">
+        <form asp-action="Muayene" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+
+            <div class="mb-3">
+                <label for="muayeneNotu" class="form-label">Muayene notu</label>
+                <textarea id="muayeneNotu" name="muayeneNotu" class="form-control" rows="5"
+                          required maxlength="1000">@Model.MuayeneNotu</textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet ve Tamamla</button>
+            <a asp-action="Index" class="btn btn-link">Geri dön</a>
+        </form>
+    </div>
+</div>

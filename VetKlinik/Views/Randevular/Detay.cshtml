@@ -1,0 +1,20 @@
+@model VetKlinik.Models.Randevu
+@{
+    ViewData["Title"] = "Randevu Detayı";
+}
+
+<h1>Randevu Detayı</h1>
+
+<partial name="_RandevuBilgisi" model="Model" />
+
+<h5>Muayene Notu</h5>
+@if (string.IsNullOrEmpty(Model.MuayeneNotu))
+{
+    <p class="text-muted">Henüz muayene notu yazılmadı.</p>
+}
+else
+{
+    <p style="white-space: pre-line">@Model.MuayeneNotu</p>
+}
+
+<a asp-action="Index">Randevulara dön</a>

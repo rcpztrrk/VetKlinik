@@ -90,6 +90,44 @@ namespace VetKlinik.Servisler
             return (randevu, null);
         }
 
+        // Bekleyen randevuyu onaylar ya da reddeder. Başarılıysa null, değilse hata mesajı döner.
+        public async Task<string?> DurumDegistir(int randevuId, RandevuDurumu yeniDurum)
+        {
+            var randevu = await _db.Randevular.FindAsync(randevuId);
+            if (randevu == null)
+                return "Randevu bulunamadı.";
+
+            if (yeniDurum != RandevuDurumu.Onaylandi && yeniDurum != RandevuDurumu.Reddedildi)
+                return "Geçersiz durum.";
+
+            if (randevu.Durum != RandevuDurumu.Bekliyor)
+                return "Sadece bekleyen randevular onaylanabilir veya reddedilebilir.";
+
+            randevu.Durum = yeniDurum;
+            await _db.SaveChangesAsync();
+            return null;
+        }
+
+        // Onaylı randevuya muayene notu yazar ve randevuyu tamamlar.
+        // Tamamlanmış randevunun notu da sonradan düzeltilebilir.
+        public async Task<string?> MuayeneyiTamamla(int randevuId, string? muayeneNotu)
+        {
+            var randevu = await _db.Randevular.FindAsync(randevuId);
+            if (randevu == null)
+                return "Randevu bulunamadı.";
+
+            if (randevu.Durum != RandevuDurumu.Onaylandi && randevu.Durum != RandevuDurumu.Tamamlandi)
+                return "Sadece onaylanmış randevulara muayene notu yazılabilir.";
+
+            if (string.IsNullOrWhiteSpace(muayeneNotu))
+                return "Muayene notu boş olamaz.";
+
+            randevu.MuayeneNotu = muayeneNotu.Trim();
+            randevu.Durum = RandevuDurumu.Tamamlandi;
+            await _db.SaveChangesAsync();
+            return null;
+        }
+
         // Reddedilenler hariç, hekimin o günkü randevuları
         private async Task<List<Randevu>> GununRandevulari(int veterinerId, DateOnly gun)
         {

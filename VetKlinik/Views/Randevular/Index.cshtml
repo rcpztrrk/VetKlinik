@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Randevular";
     bool uyeMi = User.IsInRole("Uye");
+    bool personelMi = User.IsInRole("Admin") || User.IsInRole("Veteriner");
 }
 
 <h1>@(uyeMi ? "Randevularım" : "Randevular")</h1>
@@ -27,7 +28,7 @@
 }
 else
 {
-    <table class="table table-striped">
+    <table class="table table-striped align-middle">
         <thead>
             <tr>
                 <th>Tarih</th>
@@ -36,6 +37,7 @@ else
                 <th>Hekim</th>
                 <th>Ücret</th>
                 <th>Durum</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
@@ -47,21 +49,23 @@ else
                     <td>@r.Hizmet?.Ad</td>
                     <td>@r.Veteriner?.AdSoyad</td>
                     <td>@r.Ucret.ToString("0.##") TL</td>
-                    <td>
-                        @switch (r.Durum)
+                    <td><partial name="_DurumRozeti" model="r.Durum" /></td>
+                    <td class="text-end">
+                        <a asp-action="Detay" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+
+                        @if (personelMi && r.Durum == RandevuDurumu.Bekliyor)
                         {
-                            case RandevuDurumu.Bekliyor:
-                                <span class="badge bg-warning text-dark">Bekliyor</span>
-                                break;
-                            case RandevuDurumu.Onaylandi:
-                                <span class="badge bg-success">Onaylandı</span>
-                                break;
-                            case RandevuDurumu.Reddedildi:
-                                <span class="badge bg-danger">Reddedildi</span>
-                                break;
-                            case RandevuDurumu.Tamamlandi:
-                                <span class="badge bg-secondary">Tamamlandı</span>
-                                break;
+                            <form asp-action="Onayla" asp-route-id="@r.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                            </form>
+                            <form asp-action="Reddet" asp-route-id="@r.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-danger">Reddet</button>
+                            </form>
+                        }
+
+                        @if (personelMi && (r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi))
+                        {
+                            <a asp-action="Muayene" asp-route-id="@r.Id" class="btn btn-sm btn-primary">Muayene Notu</a>
                         }
                     </td>
                 </tr>
