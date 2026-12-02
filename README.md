@@ -102,6 +102,59 @@ Notlar:
 - Randevusu olan hizmet, hekim veya hayvan silinemiyor. Hayvan silinince aşı kayıtları da siliniyor.
 - Randevu durumu: Bekliyor → Onaylandı / Reddedildi → Tamamlandı
 
+## REST API
+
+API veritabanı nesnelerini değil DTO döndürür (`Dtos` klasörü). Randevu uçları için siteye giriş yapmış olmak gerekir (oturum çerezi). Randevu kuralları web sayfalarıyla aynı servisten (`RandevuServisi`) gelir.
+
+| Metot | Adres | Açıklama | Yetki |
+|---|---|---|---|
+| GET | `/api/hizmetler?maxUcret=&maxSure=` | Hizmetler, ücret ve süreye göre filtreli | Herkes |
+| GET | `/api/hizmetler/{id}` | Tek hizmet | Herkes |
+| GET | `/api/veterinerler?hizmetId=&uzmanlik=` | Hekimler, hizmet ve uzmanlığa göre filtreli | Herkes |
+| GET | `/api/veterinerler/{id}/uygun-saatler?hizmetId=&tarih=` | Hekimin o gün boş olduğu saatler | Herkes |
+| GET | `/api/randevular?durum=&baslangic=&bitis=` | Kullanıcının görebildiği randevular, filtreli | Giriş yapmış |
+| GET | `/api/randevular/{id}` | Tek randevu | Giriş yapmış |
+| POST | `/api/randevular` | Yeni randevu talebi | Üye |
+
+HTTP kodları: 200 başarılı, 201 oluşturuldu, 400 hatalı istek, 401 giriş yapılmamış, 403 yetki yok, 404 bulunamadı.
+
+**Örnek 1:** `GET /api/hizmetler?maxUcret=600&maxSure=20` → `200 OK`
+
+```json
+[
+  { "id": 2, "ad": "Aşı Uygulaması", "sureDakika": 15, "ucret": 350.0 },
+  { "id": 1, "ad": "Genel Muayene", "sureDakika": 20, "ucret": 500.0 }
+]
+```
+
+**Örnek 2:** `POST /api/randevular`
+
+```json
+{ "evcilHayvanId": 2, "hizmetId": 1, "veterinerId": 1, "tarih": "2026-12-03T11:00:00" }
+```
+
+Cevap: `201 Created`
+
+```json
+{
+  "id": 3,
+  "tarih": "2026-12-03T11:00:00",
+  "sureDakika": 20,
+  "ucret": 500.0,
+  "durum": "Bekliyor",
+  "muayeneNotu": null,
+  "hayvan": "Boncuk",
+  "hizmet": "Genel Muayene",
+  "hekim": "Ayşe Yılmaz"
+}
+```
+
+Aynı saat tekrar istenirse: `400 Bad Request`
+
+```json
+{ "hata": "Seçilen saat uygun değil. Hekim o saatte dolu ya da mesai dışında olabilir." }
+```
+
 ## Yapılanlar
 
 - [x] Proje iskeleti, veri modeli ve ilk migration
@@ -111,7 +164,7 @@ Notlar:
 - [x] Evcil hayvanlar: üye kendi hayvanlarını ekler/düzenler/siler, başka üyenin kaydına adres çubuğundan id değiştirerek erişemez (404 döner)
 - [x] Aşı kayıtları: kaydı Admin ve Veteriner girer, üye sadece kendi hayvanının aşılarını görür
 - [x] Randevu: uygun saatlerin listelenmesi, hekim mesaisi ve hizmet süresine göre çakışma kontrolü, hekim/admin onayı veya reddi, muayene notu. Kurallar `Servisler/RandevuServisi.cs` içinde
-- [ ] REST API (DTO, LINQ ile filtreleme)
+- [x] REST API: DTO, LINQ ile filtreleme, uygun HTTP kodları
 - [ ] MCP sunucusu
 - [ ] Ekran görüntüleri
 

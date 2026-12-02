@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
@@ -15,6 +16,26 @@ namespace VetKlinik.Servisler
         public RandevuServisi(ApplicationDbContext db)
         {
             _db = db;
+        }
+
+        // Kullanıcının görmeye yetkili olduğu randevular:
+        // admin hepsini, hekim kendisine gelenleri, üye kendi hayvanlarınınkini görür.
+        public IQueryable<Randevu> GorebilecegiRandevular(ClaimsPrincipal kullanici)
+        {
+            var kullaniciId = kullanici.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            var sorgu = _db.Randevular
+                .Include(r => r.EvcilHayvan)
+                .Include(r => r.Hizmet)
+                .Include(r => r.Veteriner)
+                .AsQueryable();
+
+            if (kullanici.IsInRole(VeriTohumlayici.AdminRol))
+                return sorgu;
+            if (kullanici.IsInRole(VeriTohumlayici.VeterinerRol))
+                return sorgu.Where(r => r.Veteriner!.KullaniciId == kullaniciId);
+
+            return sorgu.Where(r => r.EvcilHayvan!.SahipId == kullaniciId);
         }
 
         // Seçilen gün için hekimin boş olduğu başlangıç saatlerini döner

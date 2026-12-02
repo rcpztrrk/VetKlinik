@@ -28,20 +28,10 @@ namespace VetKlinik.Controllers
         // Üye kendi hayvanlarının, hekim kendisinin, admin tüm randevuları görür
         public async Task<IActionResult> Index()
         {
-            var kullaniciId = _userManager.GetUserId(User);
+            var randevular = await _randevuServisi.GorebilecegiRandevular(User)
+                .OrderByDescending(r => r.Tarih)
+                .ToListAsync();
 
-            var sorgu = _db.Randevular
-                .Include(r => r.EvcilHayvan)
-                .Include(r => r.Hizmet)
-                .Include(r => r.Veteriner)
-                .AsQueryable();
-
-            if (User.IsInRole(VeriTohumlayici.VeterinerRol))
-                sorgu = sorgu.Where(r => r.Veteriner!.KullaniciId == kullaniciId);
-            else if (!User.IsInRole(VeriTohumlayici.AdminRol))
-                sorgu = sorgu.Where(r => r.EvcilHayvan!.SahipId == kullaniciId);
-
-            var randevular = await sorgu.OrderByDescending(r => r.Tarih).ToListAsync();
             return View(randevular);
         }
 
@@ -168,29 +158,11 @@ namespace VetKlinik.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Randevuyu getirir. Admin hepsini, hekim kendisine geleni, üye kendi hayvanınınkini görebilir.
-        // Yetkisi yoksa null döner, böylece adres çubuğunda id değiştirmek işe yaramaz.
+        // Randevuyu getirir. Kullanıcının yetkisi yoksa null döner,
+        // böylece adres çubuğunda id değiştirmek işe yaramaz.
         private async Task<Randevu?> RandevuBul(int id)
         {
-            var randevu = await _db.Randevular
-                .Include(r => r.EvcilHayvan)
-                .Include(r => r.Hizmet)
-                .Include(r => r.Veteriner)
-                .FirstOrDefaultAsync(r => r.Id == id);
-
-            if (randevu == null)
-                return null;
-
-            var kullaniciId = _userManager.GetUserId(User);
-
-            if (User.IsInRole(VeriTohumlayici.AdminRol))
-                return randevu;
-            if (User.IsInRole(VeriTohumlayici.VeterinerRol) && randevu.Veteriner!.KullaniciId == kullaniciId)
-                return randevu;
-            if (User.IsInRole(VeriTohumlayici.UyeRol) && randevu.EvcilHayvan!.SahipId == kullaniciId)
-                return randevu;
-
-            return null;
+            return await _randevuServisi.GorebilecegiRandevular(User).FirstOrDefaultAsync(r => r.Id == id);
         }
 
         // Formda hizmet seçilince çağrılır: o hizmeti veren hekimler (JSON)
