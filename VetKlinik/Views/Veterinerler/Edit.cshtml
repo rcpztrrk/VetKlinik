@@ -1,4 +1,4 @@
-@model VetKlinik.Models.Veteriner
+@model VeterinerFormVM
 @{
     ViewData["Title"] = "Hekimi Düzenle";
 }
@@ -8,7 +8,6 @@
 <div class="row">
     <div class="col-md-6">
         <form asp-action="Edit" method="post">
-            <input type="hidden" asp-for="Id" />
             <partial name="_VeterinerFormu" model="Model" />
             <button type="submit" class="btn btn-primary">Kaydet</button>
             <a asp-action="Index" class="btn btn-link">Geri dön</a>

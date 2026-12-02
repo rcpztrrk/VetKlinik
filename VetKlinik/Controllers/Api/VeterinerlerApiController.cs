@@ -11,9 +11,9 @@ namespace VetKlinik.Controllers.Api
     public class VeterinerlerApiController : ControllerBase
     {
         private readonly ApplicationDbContext _db;
-        private readonly RandevuServisi _randevuServisi;
+        private readonly IRandevuServisi _randevuServisi;
 
-        public VeterinerlerApiController(ApplicationDbContext db, RandevuServisi randevuServisi)
+        public VeterinerlerApiController(ApplicationDbContext db, IRandevuServisi randevuServisi)
         {
             _db = db;
             _randevuServisi = randevuServisi;

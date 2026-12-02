@@ -1,4 +1,4 @@
-@model VetKlinik.Models.Veteriner
+@model VeterinerEkleVM
 @{
     ViewData["Title"] = "Yeni Hekim";
 }
@@ -12,12 +12,14 @@
 
             <h5 class="mt-4">Hekimin giriş bilgileri</h5>
             <div class="mb-3">
-                <label class="form-label" for="email">E-posta</label>
-                <input class="form-control" type="email" id="email" name="email" />
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" />
+                <span asp-validation-for="Email" class="text-danger"></span>
             </div>
             <div class="mb-3">
-                <label class="form-label" for="sifre">Şifre</label>
-                <input class="form-control" type="password" id="sifre" name="sifre" />
+                <label asp-for="Sifre" class="form-label"></label>
+                <input asp-for="Sifre" class="form-control" />
+                <span asp-validation-for="Sifre" class="text-danger"></span>
             </div>
 
             <button type="submit" class="btn btn-primary">Kaydet</button>

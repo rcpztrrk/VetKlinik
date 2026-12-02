@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
+using VetKlinik.ViewModels;
 
 namespace VetKlinik.Controllers
 {
@@ -48,25 +49,31 @@ namespace VetKlinik.Controllers
                 return NotFound();
 
             ViewBag.HayvanAdi = hayvan.Ad;
-            return View(new AsiKaydi { EvcilHayvanId = hayvanId, YapildigiTarih = DateTime.Today });
+            return View(new AsiFormVM { EvcilHayvanId = hayvanId, YapildigiTarih = DateTime.Today });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = Personel)]
-        public async Task<IActionResult> Create([Bind("AsiAdi,YapildigiTarih,SonrakiDozTarihi,EvcilHayvanId")] AsiKaydi kayit)
+        public async Task<IActionResult> Create(AsiFormVM form)
         {
-            var hayvan = await _db.EvcilHayvanlar.FindAsync(kayit.EvcilHayvanId);
+            var hayvan = await _db.EvcilHayvanlar.FindAsync(form.EvcilHayvanId);
             if (hayvan == null)
                 return NotFound();
-
-            TarihleriKontrolEt(kayit);
 
             if (!ModelState.IsValid)
             {
                 ViewBag.HayvanAdi = hayvan.Ad;
-                return View(kayit);
+                return View(form);
             }
+
+            var kayit = new AsiKaydi
+            {
+                AsiAdi = form.AsiAdi!,
+                YapildigiTarih = form.YapildigiTarih!.Value,
+                SonrakiDozTarihi = form.SonrakiDozTarihi,
+                EvcilHayvanId = form.EvcilHayvanId
+            };
 
             _db.AsiKayitlari.Add(kayit);
             await _db.SaveChangesAsync();
@@ -81,22 +88,23 @@ namespace VetKlinik.Controllers
             if (kayit == null)
                 return NotFound();
 
-            return View(kayit);
+            return View(new AsiFormVM
+            {
+                EvcilHayvanId = kayit.EvcilHayvanId,
+                AsiAdi = kayit.AsiAdi,
+                YapildigiTarih = kayit.YapildigiTarih,
+                SonrakiDozTarihi = kayit.SonrakiDozTarihi
+            });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = Personel)]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,AsiAdi,YapildigiTarih,SonrakiDozTarihi")] AsiKaydi form)
+        public async Task<IActionResult> Edit(int id, AsiFormVM form)
         {
-            if (id != form.Id)
-                return BadRequest();
-
             var kayit = await _db.AsiKayitlari.FindAsync(id);
             if (kayit == null)
                 return NotFound();
-
-            TarihleriKontrolEt(form);
 
             if (!ModelState.IsValid)
             {
@@ -105,8 +113,8 @@ namespace VetKlinik.Controllers
             }
 
             // kayıt başka bir hayvana taşınmasın diye EvcilHayvanId'ye dokunmuyorum
-            kayit.AsiAdi = form.AsiAdi;
-            kayit.YapildigiTarih = form.YapildigiTarih;
+            kayit.AsiAdi = form.AsiAdi!;
+            kayit.YapildigiTarih = form.YapildigiTarih!.Value;
             kayit.SonrakiDozTarihi = form.SonrakiDozTarihi;
 
             await _db.SaveChangesAsync();
@@ -140,15 +148,6 @@ namespace VetKlinik.Controllers
             await _db.SaveChangesAsync();
             TempData["Mesaj"] = "Aşı kaydı silindi.";
             return RedirectToAction(nameof(Index), new { hayvanId = kayit.EvcilHayvanId });
-        }
-
-        private void TarihleriKontrolEt(AsiKaydi kayit)
-        {
-            if (kayit.YapildigiTarih > DateTime.Today)
-                ModelState.AddModelError(nameof(AsiKaydi.YapildigiTarih), "Yapıldığı tarih ileri bir tarih olamaz");
-
-            if (kayit.SonrakiDozTarihi != null && kayit.SonrakiDozTarihi <= kayit.YapildigiTarih)
-                ModelState.AddModelError(nameof(AsiKaydi.SonrakiDozTarihi), "Sonraki doz, yapıldığı tarihten sonra olmalı");
         }
     }
 }

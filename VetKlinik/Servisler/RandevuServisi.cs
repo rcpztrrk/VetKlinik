@@ -6,7 +6,7 @@ using VetKlinik.Models;
 namespace VetKlinik.Servisler
 {
     // Randevu kuralları burada toplandı. MVC sayfaları, REST API ve MCP aynı sınıfı kullanacak.
-    public class RandevuServisi
+    public class RandevuServisi : IRandevuServisi
     {
         // randevu saatleri 15 dakikalık aralıklarla veriliyor
         public const int AralikDakika = 15;

@@ -1,4 +1,4 @@
-@model VetKlinik.Models.RandevuFormu
+@model RandevuAlVM
 @{
     ViewData["Title"] = "Randevu Al";
 }
@@ -13,7 +13,7 @@
             <div class="mb-3">
                 <label asp-for="EvcilHayvanId" class="form-label"></label>
                 <select asp-for="EvcilHayvanId" asp-items="ViewBag.Hayvanlar" class="form-select">
-                    <option value="0">Seçiniz</option>
+                    <option value="">Seçiniz</option>
                 </select>
                 <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
             </div>
@@ -21,7 +21,7 @@
             <div class="mb-3">
                 <label asp-for="HizmetId" class="form-label"></label>
                 <select asp-for="HizmetId" asp-items="ViewBag.Hizmetler" class="form-select">
-                    <option value="0">Seçiniz</option>
+                    <option value="">Seçiniz</option>
                 </select>
                 <span asp-validation-for="HizmetId" class="text-danger"></span>
             </div>
@@ -29,7 +29,7 @@
             <div class="mb-3">
                 <label asp-for="VeterinerId" class="form-label"></label>
                 <select asp-for="VeterinerId" asp-items="ViewBag.Hekimler" class="form-select">
-                    <option value="0">Önce hizmet seçin</option>
+                    <option value="">Önce hizmet seçin</option>
                 </select>
                 <span asp-validation-for="VeterinerId" class="text-danger"></span>
             </div>
@@ -59,10 +59,12 @@
     <script>
         // hizmet değişince o hizmeti veren hekimleri getir
         $('#HizmetId').change(function () {
-            $('#VeterinerId').html('<option value="0">Hekim seçin</option>');
+            $('#VeterinerId').html('<option value="">Hekim seçin</option>');
             $('#Saat').html('<option value="">Önce hekim ve tarih seçin</option>');
 
-            $.getJSON('/Randevular/Hekimler', { hizmetId: $(this).val() }, function (hekimler) {
+            if (!$(this).val()) return;
+
+            $.getJSON('@Url.Action("Hekimler")', { hizmetId: $(this).val() }, function (hekimler) {
                 $.each(hekimler, function (i, h) {
                     $('#VeterinerId').append($('<option>').val(h.id).text(h.adSoyad));
                 });
@@ -73,9 +75,9 @@
         $('#VeterinerId, #Tarih').change(function () {
             var veterinerId = $('#VeterinerId').val();
             var tarih = $('#Tarih').val();
-            if (veterinerId == '0' || !tarih) return;
+            if (!veterinerId || !tarih) return;
 
-            $.getJSON('/Randevular/UygunSaatler', { veterinerId: veterinerId, hizmetId: $('#HizmetId').val(), tarih: tarih }, function (saatler) {
+            $.getJSON('@Url.Action("UygunSaatler")', { veterinerId: veterinerId, hizmetId: $('#HizmetId').val(), tarih: tarih }, function (saatler) {
                 if (saatler.length == 0) {
                     $('#Saat').html('<option value="">Bu gün için boş saat yok</option>');
                     return;

@@ -15,10 +15,10 @@ namespace VetKlinik.Controllers.Api
     [Route("api/randevular")]
     public class RandevularApiController : ControllerBase
     {
-        private readonly RandevuServisi _randevuServisi;
+        private readonly IRandevuServisi _randevuServisi;
         private readonly UserManager<IdentityUser> _userManager;
 
-        public RandevularApiController(RandevuServisi randevuServisi, UserManager<IdentityUser> userManager)
+        public RandevularApiController(IRandevuServisi randevuServisi, UserManager<IdentityUser> userManager)
         {
             _randevuServisi = randevuServisi;
             _userManager = userManager;

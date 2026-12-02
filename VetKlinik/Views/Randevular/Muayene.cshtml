@@ -1,22 +1,21 @@
-@model VetKlinik.Models.Randevu
+@model MuayeneVM
 @{
     ViewData["Title"] = "Muayene Notu";
 }
 
 <h1>Muayene Notu</h1>
 
-<partial name="_RandevuBilgisi" model="Model" />
+<partial name="_RandevuBilgisi" model="Model.Randevu" />
 
 <div class="row">
     <div class="col-md-8">
         <form asp-action="Muayene" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <input type="hidden" asp-for="Id" />
 
             <div class="mb-3">
-                <label for="muayeneNotu" class="form-label">Muayene notu</label>
-                <textarea id="muayeneNotu" name="muayeneNotu" class="form-control" rows="5"
-                          required maxlength="1000">@Model.MuayeneNotu</textarea>
+                <label asp-for="MuayeneNotu" class="form-label"></label>
+                <textarea asp-for="MuayeneNotu" class="form-control" rows="5"></textarea>
+                <span asp-validation-for="MuayeneNotu" class="text-danger"></span>
             </div>
 
             <button type="submit" class="btn btn-primary">Kaydet ve Tamamla</button>
@@ -24,3 +23,7 @@
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
+using VetKlinik.ViewModels;
 
 namespace VetKlinik.Controllers
 {
@@ -39,21 +40,26 @@ namespace VetKlinik.Controllers
         [Authorize(Roles = VeriTohumlayici.UyeRol)]
         public IActionResult Create()
         {
-            return View(new EvcilHayvan { DogumTarihi = DateTime.Today });
+            return View(new HayvanFormVM());
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = VeriTohumlayici.UyeRol)]
-        public async Task<IActionResult> Create([Bind("Ad,Tur,Irk,DogumTarihi,Kilo")] EvcilHayvan hayvan)
+        public async Task<IActionResult> Create(HayvanFormVM form)
         {
-            // sahip formdan gelmiyor, giriş yapan kullanıcıdan alınıyor
-            hayvan.SahipId = _userManager.GetUserId(User)!;
-            ModelState.Remove(nameof(EvcilHayvan.SahipId));
-            TarihiKontrolEt(hayvan);
-
             if (!ModelState.IsValid)
-                return View(hayvan);
+                return View(form);
+
+            var hayvan = new EvcilHayvan
+            {
+                Ad = form.Ad!,
+                Tur = form.Tur!,
+                Irk = form.Irk,
+                DogumTarihi = form.DogumTarihi!.Value,
+                Kilo = form.Kilo!.Value,
+                SahipId = _userManager.GetUserId(User)!   // sahip formdan değil, giriş yapan kullanıcıdan
+            };
 
             _db.EvcilHayvanlar.Add(hayvan);
             await _db.SaveChangesAsync();
@@ -68,33 +74,33 @@ namespace VetKlinik.Controllers
             if (hayvan == null)
                 return NotFound();
 
-            return View(hayvan);
+            return View(new HayvanFormVM
+            {
+                Ad = hayvan.Ad,
+                Tur = hayvan.Tur,
+                Irk = hayvan.Irk,
+                DogumTarihi = hayvan.DogumTarihi,
+                Kilo = hayvan.Kilo
+            });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = VeriTohumlayici.AdminRol + "," + VeriTohumlayici.UyeRol)]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Ad,Tur,Irk,DogumTarihi,Kilo")] EvcilHayvan form)
+        public async Task<IActionResult> Edit(int id, HayvanFormVM form)
         {
-            if (id != form.Id)
-                return BadRequest();
-
             var hayvan = await HayvanBul(id);
             if (hayvan == null)
                 return NotFound();
 
-            ModelState.Remove(nameof(EvcilHayvan.SahipId));
-            TarihiKontrolEt(form);
-
             if (!ModelState.IsValid)
                 return View(form);
 
-            // sahip değişmesin diye alanları tek tek aktarıyorum
-            hayvan.Ad = form.Ad;
-            hayvan.Tur = form.Tur;
+            hayvan.Ad = form.Ad!;
+            hayvan.Tur = form.Tur!;
             hayvan.Irk = form.Irk;
-            hayvan.DogumTarihi = form.DogumTarihi;
-            hayvan.Kilo = form.Kilo;
+            hayvan.DogumTarihi = form.DogumTarihi!.Value;
+            hayvan.Kilo = form.Kilo!.Value;
 
             await _db.SaveChangesAsync();
             TempData["Mesaj"] = "Bilgiler güncellendi.";
@@ -145,12 +151,6 @@ namespace VetKlinik.Controllers
                 return null;
 
             return hayvan;
-        }
-
-        private void TarihiKontrolEt(EvcilHayvan hayvan)
-        {
-            if (hayvan.DogumTarihi > DateTime.Today)
-                ModelState.AddModelError(nameof(EvcilHayvan.DogumTarihi), "Doğum tarihi ileri bir tarih olamaz");
         }
     }
 }

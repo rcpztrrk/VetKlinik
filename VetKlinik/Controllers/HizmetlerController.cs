@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
+using VetKlinik.ViewModels;
 
 namespace VetKlinik.Controllers
 {
@@ -27,15 +28,22 @@ namespace VetKlinik.Controllers
 
         public IActionResult Create()
         {
-            return View();
+            return View(new HizmetFormVM());
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Hizmet hizmet)
+        public async Task<IActionResult> Create(HizmetFormVM form)
         {
             if (!ModelState.IsValid)
-                return View(hizmet);
+                return View(form);
+
+            var hizmet = new Hizmet
+            {
+                Ad = form.Ad!,
+                SureDakika = form.SureDakika!.Value,
+                Ucret = form.Ucret!.Value
+            };
 
             _db.Hizmetler.Add(hizmet);
             await _db.SaveChangesAsync();
@@ -49,20 +57,24 @@ namespace VetKlinik.Controllers
             if (hizmet == null)
                 return NotFound();
 
-            return View(hizmet);
+            return View(new HizmetFormVM { Ad = hizmet.Ad, SureDakika = hizmet.SureDakika, Ucret = hizmet.Ucret });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Hizmet hizmet)
+        public async Task<IActionResult> Edit(int id, HizmetFormVM form)
         {
-            if (id != hizmet.Id)
-                return BadRequest();
-
             if (!ModelState.IsValid)
-                return View(hizmet);
+                return View(form);
 
-            _db.Hizmetler.Update(hizmet);
+            var hizmet = await _db.Hizmetler.FindAsync(id);
+            if (hizmet == null)
+                return NotFound();
+
+            hizmet.Ad = form.Ad!;
+            hizmet.SureDakika = form.SureDakika!.Value;
+            hizmet.Ucret = form.Ucret!.Value;
+
             await _db.SaveChangesAsync();
             TempData["Mesaj"] = "Hizmet güncellendi.";
             return RedirectToAction(nameof(Index));

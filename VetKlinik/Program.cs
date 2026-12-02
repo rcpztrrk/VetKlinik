@@ -29,7 +29,7 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 builder.Services.AddControllersWithViews();
 
 // randevu kuralları tek yerde, her istekte yeni bir nesne (DbContext ile aynı ömür)
-builder.Services.AddScoped<RandevuServisi>();
+builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 
 var app = builder.Build();
 

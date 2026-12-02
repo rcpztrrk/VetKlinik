@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
+using VetKlinik.ViewModels;
 
 namespace VetKlinik.Controllers
 {
@@ -32,39 +33,41 @@ namespace VetKlinik.Controllers
 
         public async Task<IActionResult> Create()
         {
-            await HizmetleriHazirla(new List<int>());
-            return View(new Veteriner { BaslangicSaati = new TimeOnly(9, 0), BitisSaati = new TimeOnly(17, 0) });
+            await HizmetleriHazirla();
+            return View(new VeterinerEkleVM { BaslangicSaati = new TimeOnly(9, 0), BitisSaati = new TimeOnly(17, 0) });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Veteriner veteriner, string email, string sifre, int[] secilenHizmetler)
+        public async Task<IActionResult> Create(VeterinerEkleVM form)
         {
-            SaatleriKontrolEt(veteriner);
-
-            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(sifre))
-                ModelState.AddModelError(string.Empty, "Hekimin giriş yapacağı e-posta ve şifre zorunludur.");
-
             if (!ModelState.IsValid)
             {
-                await HizmetleriHazirla(secilenHizmetler.ToList());
-                return View(veteriner);
+                await HizmetleriHazirla();
+                return View(form);
             }
 
             // hekimin sisteme giriş yapacağı hesap (Veteriner rolü)
-            var kullanici = new IdentityUser { UserName = email, Email = email, EmailConfirmed = true };
-            var sonuc = await _kullaniciYoneticisi.CreateAsync(kullanici, sifre);
+            var kullanici = new IdentityUser { UserName = form.Email, Email = form.Email, EmailConfirmed = true };
+            var sonuc = await _kullaniciYoneticisi.CreateAsync(kullanici, form.Sifre!);
             if (!sonuc.Succeeded)
             {
                 foreach (var hata in sonuc.Errors)
                     ModelState.AddModelError(string.Empty, hata.Description);
-                await HizmetleriHazirla(secilenHizmetler.ToList());
-                return View(veteriner);
+                await HizmetleriHazirla();
+                return View(form);
             }
             await _kullaniciYoneticisi.AddToRoleAsync(kullanici, VeriTohumlayici.VeterinerRol);
 
-            veteriner.KullaniciId = kullanici.Id;
-            veteriner.Hizmetler = await _db.Hizmetler.Where(h => secilenHizmetler.Contains(h.Id)).ToListAsync();
+            var veteriner = new Veteriner
+            {
+                AdSoyad = form.AdSoyad!,
+                Uzmanlik = form.Uzmanlik!,
+                BaslangicSaati = form.BaslangicSaati!.Value,
+                BitisSaati = form.BitisSaati!.Value,
+                KullaniciId = kullanici.Id,
+                Hizmetler = await _db.Hizmetler.Where(h => form.HizmetIdleri.Contains(h.Id)).ToListAsync()
+            };
 
             _db.Veterinerler.Add(veteriner);
             await _db.SaveChangesAsync();
@@ -78,36 +81,39 @@ namespace VetKlinik.Controllers
             if (veteriner == null)
                 return NotFound();
 
-            await HizmetleriHazirla(veteriner.Hizmetler.Select(h => h.Id).ToList());
-            return View(veteriner);
+            await HizmetleriHazirla();
+            return View(new VeterinerFormVM
+            {
+                AdSoyad = veteriner.AdSoyad,
+                Uzmanlik = veteriner.Uzmanlik,
+                BaslangicSaati = veteriner.BaslangicSaati,
+                BitisSaati = veteriner.BitisSaati,
+                HizmetIdleri = veteriner.Hizmetler.Select(h => h.Id).ToList()
+            });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Veteriner veteriner, int[] secilenHizmetler)
+        public async Task<IActionResult> Edit(int id, VeterinerFormVM form)
         {
-            if (id != veteriner.Id)
-                return BadRequest();
-
-            SaatleriKontrolEt(veteriner);
             if (!ModelState.IsValid)
             {
-                await HizmetleriHazirla(secilenHizmetler.ToList());
-                return View(veteriner);
+                await HizmetleriHazirla();
+                return View(form);
             }
 
             var kayitli = await _db.Veterinerler.Include(v => v.Hizmetler).FirstOrDefaultAsync(v => v.Id == id);
             if (kayitli == null)
                 return NotFound();
 
-            kayitli.AdSoyad = veteriner.AdSoyad;
-            kayitli.Uzmanlik = veteriner.Uzmanlik;
-            kayitli.BaslangicSaati = veteriner.BaslangicSaati;
-            kayitli.BitisSaati = veteriner.BitisSaati;
+            kayitli.AdSoyad = form.AdSoyad!;
+            kayitli.Uzmanlik = form.Uzmanlik!;
+            kayitli.BaslangicSaati = form.BaslangicSaati!.Value;
+            kayitli.BitisSaati = form.BitisSaati!.Value;
 
             // hizmet seçimlerini yenile
             kayitli.Hizmetler.Clear();
-            var hizmetler = await _db.Hizmetler.Where(h => secilenHizmetler.Contains(h.Id)).ToListAsync();
+            var hizmetler = await _db.Hizmetler.Where(h => form.HizmetIdleri.Contains(h.Id)).ToListAsync();
             kayitli.Hizmetler.AddRange(hizmetler);
 
             await _db.SaveChangesAsync();
@@ -154,17 +160,10 @@ namespace VetKlinik.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Formdaki hizmet onay kutuları için tüm hizmetler ve seçili olanlar
-        private async Task HizmetleriHazirla(List<int> secilenler)
+        // Formdaki onay kutuları için tüm hizmetler
+        private async Task HizmetleriHazirla()
         {
             ViewBag.Hizmetler = await _db.Hizmetler.OrderBy(h => h.Ad).ToListAsync();
-            ViewBag.Secilenler = secilenler;
-        }
-
-        private void SaatleriKontrolEt(Veteriner veteriner)
-        {
-            if (veteriner.BaslangicSaati >= veteriner.BitisSaati)
-                ModelState.AddModelError(nameof(Veteriner.BitisSaati), "Mesai bitişi başlangıçtan sonra olmalı.");
         }
     }
 }

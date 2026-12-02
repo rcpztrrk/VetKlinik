@@ -1,4 +1,4 @@
-@model VetKlinik.Models.AsiKaydi
+@model AsiFormVM
 @{
     ViewData["Title"] = "Aşı Kaydını Düzenle";
 }
@@ -8,7 +8,6 @@
 <div class="row">
     <div class="col-md-6">
         <form asp-action="Edit" method="post">
-            <input type="hidden" asp-for="Id" />
             <partial name="_AsiFormu" model="Model" />
             <button type="submit" class="btn btn-primary">Kaydet</button>
             <a asp-action="Index" asp-route-hayvanId="@Model.EvcilHayvanId" class="btn btn-link">Geri dön</a>
