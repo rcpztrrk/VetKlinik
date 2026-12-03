@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
+using VetKlinik.Servisler;
 using VetKlinik.ViewModels;
 
 namespace VetKlinik.Controllers
@@ -14,25 +15,21 @@ namespace VetKlinik.Controllers
     {
         private readonly ApplicationDbContext _db;
         private readonly UserManager<IdentityUser> _userManager;
+        private readonly IHayvanServisi _hayvanServisi;
 
-        public EvcilHayvanlarController(ApplicationDbContext db, UserManager<IdentityUser> userManager)
+        public EvcilHayvanlarController(ApplicationDbContext db, UserManager<IdentityUser> userManager, IHayvanServisi hayvanServisi)
         {
             _db = db;
             _userManager = userManager;
+            _hayvanServisi = hayvanServisi;
         }
 
         public async Task<IActionResult> Index()
         {
-            var sorgu = _db.EvcilHayvanlar.Include(e => e.Sahip).AsQueryable();
+            var hayvanlar = await _hayvanServisi.GorebilecegiHayvanlar(User)
+                .OrderBy(e => e.Ad)
+                .ToListAsync();
 
-            bool personelMi = User.IsInRole(VeriTohumlayici.AdminRol) || User.IsInRole(VeriTohumlayici.VeterinerRol);
-            if (!personelMi)
-            {
-                var kullaniciId = _userManager.GetUserId(User);
-                sorgu = sorgu.Where(e => e.SahipId == kullaniciId);
-            }
-
-            var hayvanlar = await sorgu.OrderBy(e => e.Ad).ToListAsync();
             return View(hayvanlar);
         }
 

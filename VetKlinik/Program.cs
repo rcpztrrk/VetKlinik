@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Mcp;
 using VetKlinik.Servisler;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,6 +31,16 @@ builder.Services.AddControllersWithViews();
 
 // randevu kuralları tek yerde, her istekte yeni bir nesne (DbContext ile aynı ömür)
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
+builder.Services.AddScoped<IHayvanServisi, HayvanServisi>();
+
+// MCP istemcileri çerez yerine token ile giriş yapıyor
+builder.Services.AddAuthentication()
+    .AddBearerToken(IdentityConstants.BearerScheme, o => o.BearerTokenExpiration = TimeSpan.FromHours(8));
+
+// MCP sunucusu: araçlar Mcp/KlinikAraclari.cs içinde
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithTools<KlinikAraclari>();
 
 var app = builder.Build();
 
@@ -72,6 +83,11 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+// MCP ucu: token'ı olmayan 401 alır
+app.MapMcp("/mcp").RequireAuthorization(p => p
+    .AddAuthenticationSchemes(IdentityConstants.BearerScheme)
+    .RequireAuthenticatedUser());
 
 app.MapRazorPages()
    .WithStaticAssets();

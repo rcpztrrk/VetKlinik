@@ -43,6 +43,13 @@ namespace VetKlinik.Controllers.Api
             }).ToList());
         }
 
+        // GET /api/veterinerler/uygun?hizmetId=1&tarih=2026-12-10
+        [HttpGet("uygun")]
+        public async Task<ActionResult<List<UygunHekimDto>>> Uygun(int hizmetId, DateOnly tarih)
+        {
+            return Ok(await _randevuServisi.UygunHekimleriGetir(hizmetId, tarih));
+        }
+
         // GET /api/veterinerler/1/uygun-saatler?hizmetId=2&tarih=2026-12-10
         [HttpGet("{id}/uygun-saatler")]
         public async Task<ActionResult<List<string>>> UygunSaatler(int id, int hizmetId, DateOnly tarih)

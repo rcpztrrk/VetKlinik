@@ -7,7 +7,7 @@
 
 ## Proje Hakkında
 
-Web Programlama dersi proje ödevi. ASP.NET Core MVC ile bir veteriner kliniği için randevu ve hasta takip sistemi. Klinikte verilen hizmetler, veteriner hekimler, evcil hayvanlar, aşı kayıtları ve randevular yönetiliyor. Hayvan sahipleri siteye üye olup kendi hayvanlarını ekleyebiliyor ve randevu alabiliyor. Ayrıca sistemin bazı işlevleri bir MCP sunucusu üzerinden yapay zekâ asistanına araç olarak sunulacak.
+Web Programlama dersi proje ödevi. ASP.NET Core MVC ile bir veteriner kliniği için randevu ve hasta takip sistemi. Klinikte verilen hizmetler, veteriner hekimler, evcil hayvanlar, aşı kayıtları ve randevular yönetiliyor. Hayvan sahipleri siteye üye olup kendi hayvanlarını ekleyebiliyor ve randevu alabiliyor. Ayrıca sistemin bazı işlevleri bir MCP sunucusu üzerinden yapay zekâ asistanına araç olarak sunuluyor.
 
 ## Kullanılan Teknolojiler
 
@@ -16,7 +16,7 @@ Web Programlama dersi proje ödevi. ASP.NET Core MVC ile bir veteriner kliniği 
 - ASP.NET Core Identity (üyelik ve roller)
 - SQLite
 - Bootstrap 5, jQuery Validation
-- MCP C# SDK (planlanan)
+- MCP C# SDK (`ModelContextProtocol.AspNetCore`)
 
 ## Roller
 
@@ -111,10 +111,13 @@ API veritabanı nesnelerini değil DTO döndürür (`Dtos` klasörü). Randevu u
 | GET | `/api/hizmetler?maxUcret=&maxSure=` | Hizmetler, ücret ve süreye göre filtreli | Herkes |
 | GET | `/api/hizmetler/{id}` | Tek hizmet | Herkes |
 | GET | `/api/veterinerler?hizmetId=&uzmanlik=` | Hekimler, hizmet ve uzmanlığa göre filtreli | Herkes |
+| GET | `/api/veterinerler/uygun?hizmetId=&tarih=` | O gün, seçilen hizmet için boş saati olan hekimler | Herkes |
 | GET | `/api/veterinerler/{id}/uygun-saatler?hizmetId=&tarih=` | Hekimin o gün boş olduğu saatler | Herkes |
 | GET | `/api/randevular?durum=&baslangic=&bitis=` | Kullanıcının görebildiği randevular, filtreli | Giriş yapmış |
 | GET | `/api/randevular/{id}` | Tek randevu | Giriş yapmış |
 | POST | `/api/randevular` | Yeni randevu talebi | Üye |
+| GET | `/api/hayvanlar/{id}/asilar` | Hayvanın aşı geçmişi ve yaklaşan aşıları | Giriş yapmış |
+| POST | `/api/giris` | E-posta ve şifreyle token alma (MCP için) | Herkes |
 
 HTTP kodları: 200 başarılı, 201 oluşturuldu, 400 hatalı istek, 401 giriş yapılmamış, 403 yetki yok, 404 bulunamadı.
 
@@ -152,8 +155,27 @@ Cevap: `201 Created`
 Aynı saat tekrar istenirse: `400 Bad Request`
 
 ```json
-{ "hata": "Seçilen saat uygun değil. Hekim o saatte dolu ya da mesai dışında olabilir." }
+{ "hata": "Seçilen saat hekimin başka bir randevusuyla çakışıyor." }
 ```
+
+## MCP Sunucusu
+
+Adres: `/mcp`. Araçlar `Mcp/KlinikAraclari.cs` dosyasında. Web sayfaları ve REST API ile aynı servisleri kullanıyorlar.
+
+| Araç | Parametreler | Ne yapar |
+|---|---|---|
+| `hizmetleri_listele` | - | Hizmetleri süre ve ücretleriyle listeler |
+| `uygun_saatler` | hizmetId, tarih | O gün boş olan hekimleri ve saatlerini listeler |
+| `asi_takvimi` | hayvanAdi | Hayvanın geçmiş ve yaklaşan aşılarını döner |
+| `randevu_olustur` | hayvanAdi, hizmetId, hekimId, tarihSaat | "Bekliyor" durumunda randevu oluşturur, olmuyorsa nedenini söyler |
+
+**Yetkilendirme:** MCP ucuna token olmadan bağlanılamaz (401). Token `POST /api/giris` ile alınır ve isteğin başlığında gönderilir:
+
+```
+Authorization: Bearer <accessToken>
+```
+
+Kullanıcının kim olduğu token'dan okunur, asistan bunu parametre olarak veremez. Bu yüzden başka bir üyenin hayvanı sorulunca sonuç boş gelir.
 
 ## Yapılanlar
 
@@ -165,7 +187,7 @@ Aynı saat tekrar istenirse: `400 Bad Request`
 - [x] Aşı kayıtları: kaydı Admin ve Veteriner girer, üye sadece kendi hayvanının aşılarını görür
 - [x] Randevu: uygun saatlerin listelenmesi, hekim mesaisi ve hizmet süresine göre çakışma kontrolü, hekim/admin onayı veya reddi, muayene notu. Kurallar `Servisler/RandevuServisi.cs` içinde
 - [x] REST API: DTO, LINQ ile filtreleme, uygun HTTP kodları
-- [ ] MCP sunucusu
+- [x] MCP sunucusu: 4 araç, token ile giriş, kullanıcı sadece kendi verisine ulaşır
 - [ ] Ekran görüntüleri
 
 ## Çalıştırma

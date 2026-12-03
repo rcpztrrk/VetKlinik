@@ -1,11 +1,12 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Dtos;
 using VetKlinik.Models;
 
 namespace VetKlinik.Servisler
 {
-    // Randevu kuralları burada toplandı. MVC sayfaları, REST API ve MCP aynı sınıfı kullanacak.
+    // Randevu kuralları burada toplandı. MVC sayfaları, REST API ve MCP aynı sınıfı kullanıyor.
     public class RandevuServisi : IRandevuServisi
     {
         // randevu saatleri 15 dakikalık aralıklarla veriliyor
@@ -78,6 +79,32 @@ namespace VetKlinik.Servisler
             return saatler;
         }
 
+        // Hizmeti veren ve o gün boş saati olan hekimler
+        public async Task<List<UygunHekimDto>> UygunHekimleriGetir(int hizmetId, DateOnly gun)
+        {
+            var hekimler = await _db.Veterinerler
+                .Where(v => v.Hizmetler.Any(h => h.Id == hizmetId))
+                .OrderBy(v => v.AdSoyad)
+                .ToListAsync();
+
+            var sonuc = new List<UygunHekimDto>();
+            foreach (var hekim in hekimler)
+            {
+                var saatler = await UygunSaatleriGetir(hekim.Id, hizmetId, gun);
+                if (saatler.Count > 0)
+                {
+                    sonuc.Add(new UygunHekimDto
+                    {
+                        HekimId = hekim.Id,
+                        Hekim = hekim.AdSoyad,
+                        Saatler = saatler.Select(s => s.ToString("HH:mm")).ToList()
+                    });
+                }
+            }
+
+            return sonuc;
+        }
+
         // Yeni randevu oluşturur. Başarılıysa randevuyu, değilse hata mesajını döner.
         public async Task<(Randevu? Randevu, string? Hata)> RandevuOlustur(
             string sahipId, int evcilHayvanId, int hizmetId, int veterinerId, DateTime baslangic)
@@ -93,7 +120,7 @@ namespace VetKlinik.Servisler
             // mesai, geçmiş saat ve çakışma kontrolleri UygunSaatleriGetir içinde yapılıyor
             var uygunSaatler = await UygunSaatleriGetir(veterinerId, hizmetId, DateOnly.FromDateTime(baslangic));
             if (!uygunSaatler.Contains(TimeOnly.FromDateTime(baslangic)))
-                return (null, "Seçilen saat uygun değil. Hekim o saatte dolu ya da mesai dışında olabilir.");
+                return (null, await NedenUygunDegil(veterinerId, hizmet, baslangic));
 
             var randevu = new Randevu
             {
@@ -147,6 +174,28 @@ namespace VetKlinik.Servisler
             randevu.Durum = RandevuDurumu.Tamamlandi;
             await _db.SaveChangesAsync();
             return null;
+        }
+
+        // Seçilen saatin neden uygun olmadığını kullanıcıya açıklar
+        private async Task<string> NedenUygunDegil(int veterinerId, Hizmet hizmet, DateTime baslangic)
+        {
+            if (baslangic <= DateTime.Now)
+                return "Geçmiş bir saate randevu alınamaz.";
+
+            var veteriner = await _db.Veterinerler
+                .Include(v => v.Hizmetler)
+                .FirstOrDefaultAsync(v => v.Id == veterinerId);
+
+            if (veteriner == null)
+                return "Hekim bulunamadı.";
+            if (!veteriner.Hizmetler.Any(h => h.Id == hizmet.Id))
+                return "Seçilen hekim bu hizmeti vermiyor.";
+
+            var randevular = await GununRandevulari(veterinerId, DateOnly.FromDateTime(baslangic));
+            if (Cakisiyor(randevular, baslangic, hizmet.SureDakika))
+                return "Seçilen saat hekimin başka bir randevusuyla çakışıyor.";
+
+            return $"Seçilen saat mesai dışında kalıyor ya da {AralikDakika} dakikalık randevu saatlerinden biri değil.";
         }
 
         // Reddedilenler hariç, hekimin o günkü randevuları

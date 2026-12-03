@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
+using VetKlinik.Servisler;
 using VetKlinik.ViewModels;
 
 namespace VetKlinik.Controllers
@@ -16,26 +16,19 @@ namespace VetKlinik.Controllers
         private const string Personel = VeriTohumlayici.AdminRol + "," + VeriTohumlayici.VeterinerRol;
 
         private readonly ApplicationDbContext _db;
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly IHayvanServisi _hayvanServisi;
 
-        public AsiKayitlariController(ApplicationDbContext db, UserManager<IdentityUser> userManager)
+        public AsiKayitlariController(ApplicationDbContext db, IHayvanServisi hayvanServisi)
         {
             _db = db;
-            _userManager = userManager;
+            _hayvanServisi = hayvanServisi;
         }
 
         // bir hayvanın aşı listesi; üye de açabilir ama sadece kendi hayvanınınkini
         public async Task<IActionResult> Index(int hayvanId)
         {
-            var hayvan = await _db.EvcilHayvanlar
-                .Include(e => e.AsiKayitlari)
-                .FirstOrDefaultAsync(e => e.Id == hayvanId);
-
+            var hayvan = await _hayvanServisi.GorebilecegiHayvanlar(User).FirstOrDefaultAsync(e => e.Id == hayvanId);
             if (hayvan == null)
-                return NotFound();
-
-            bool personelMi = User.IsInRole(VeriTohumlayici.AdminRol) || User.IsInRole(VeriTohumlayici.VeterinerRol);
-            if (!personelMi && hayvan.SahipId != _userManager.GetUserId(User))
                 return NotFound();
 
             return View(hayvan);
