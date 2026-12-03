@@ -14,6 +14,7 @@ namespace VetKlinik.Controllers
     public class RandevularController : Controller
     {
         private const string Personel = VeriTohumlayici.AdminRol + "," + VeriTohumlayici.VeterinerRol;
+        private const string UyeVeAdmin = VeriTohumlayici.UyeRol + "," + VeriTohumlayici.AdminRol;
 
         private readonly ApplicationDbContext _db;
         private readonly UserManager<IdentityUser> _userManager;
@@ -47,7 +48,7 @@ namespace VetKlinik.Controllers
             }
 
             var form = new RandevuAlVM { Tarih = DateTime.Today.AddDays(1) };
-            await ListeleriHazirla(form);
+            await ListeleriHazirla(form, kullaniciId!);
             return View(form);
         }
 
@@ -56,30 +57,107 @@ namespace VetKlinik.Controllers
         [Authorize(Roles = VeriTohumlayici.UyeRol)]
         public async Task<IActionResult> Create(RandevuAlVM form)
         {
+            var baslangic = BaslangicOku(form);
+
             if (ModelState.IsValid)
             {
-                if (!TimeOnly.TryParseExact(form.Saat, "HH:mm", out var saat))
-                {
-                    ModelState.AddModelError(nameof(RandevuAlVM.Saat), "Geçerli bir saat seçin");
-                }
-                else
-                {
-                    var baslangic = DateOnly.FromDateTime(form.Tarih!.Value).ToDateTime(saat);
-                    var sonuc = await _randevuServisi.RandevuOlustur(
-                        _userManager.GetUserId(User)!, form.EvcilHayvanId!.Value, form.HizmetId!.Value, form.VeterinerId!.Value, baslangic);
+                var sonuc = await _randevuServisi.RandevuOlustur(
+                    _userManager.GetUserId(User)!, form.EvcilHayvanId!.Value, form.HizmetId!.Value, form.VeterinerId!.Value, baslangic);
 
-                    if (sonuc.Hata == null)
-                    {
-                        TempData["Mesaj"] = "Randevu talebiniz alındı, onay bekleniyor.";
-                        return RedirectToAction(nameof(Index));
-                    }
-
-                    ModelState.AddModelError("", sonuc.Hata);
+                if (sonuc.Hata == null)
+                {
+                    TempData["Mesaj"] = "Randevu talebiniz alındı, onay bekleniyor.";
+                    return RedirectToAction(nameof(Index));
                 }
+
+                ModelState.AddModelError(string.Empty, sonuc.Hata);
             }
 
-            await ListeleriHazirla(form);
+            await ListeleriHazirla(form, _userManager.GetUserId(User)!);
             return View(form);
+        }
+
+        [Authorize(Roles = UyeVeAdmin)]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var randevu = await RandevuBul(id);
+            if (randevu == null)
+                return NotFound();
+
+            if (randevu.Durum != RandevuDurumu.Bekliyor)
+            {
+                TempData["Hata"] = "Sadece bekleyen randevular düzenlenebilir.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var form = new RandevuAlVM
+            {
+                EvcilHayvanId = randevu.EvcilHayvanId,
+                HizmetId = randevu.HizmetId,
+                VeterinerId = randevu.VeterinerId,
+                Tarih = randevu.Tarih.Date,
+                Saat = randevu.Tarih.ToString("HH:mm")
+            };
+            await ListeleriHazirla(form, randevu.EvcilHayvan!.SahipId, id);
+            return View(form);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = UyeVeAdmin)]
+        public async Task<IActionResult> Edit(int id, RandevuAlVM form)
+        {
+            var randevu = await RandevuBul(id);
+            if (randevu == null)
+                return NotFound();
+
+            var sahipId = randevu.EvcilHayvan!.SahipId;
+            var baslangic = BaslangicOku(form);
+
+            if (ModelState.IsValid)
+            {
+                var hata = await _randevuServisi.RandevuGuncelle(
+                    id, form.EvcilHayvanId!.Value, form.HizmetId!.Value, form.VeterinerId!.Value, baslangic);
+
+                if (hata == null)
+                {
+                    TempData["Mesaj"] = "Randevu güncellendi.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                ModelState.AddModelError(string.Empty, hata);
+            }
+
+            await ListeleriHazirla(form, sahipId, id);
+            return View(form);
+        }
+
+        [Authorize(Roles = UyeVeAdmin)]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var randevu = await RandevuBul(id);
+            if (randevu == null)
+                return NotFound();
+
+            return View(randevu);
+        }
+
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = UyeVeAdmin)]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var randevu = await RandevuBul(id);
+            if (randevu == null)
+                return NotFound();
+
+            var hata = await _randevuServisi.RandevuSil(id, User.IsInRole(VeriTohumlayici.AdminRol));
+            if (hata == null)
+                TempData["Mesaj"] = "Randevu silindi.";
+            else
+                TempData["Hata"] = hata;
+
+            return RedirectToAction(nameof(Index));
         }
 
         // Randevu detayı ve muayene notu. Herkes sadece kendisiyle ilgili randevuyu açabilir.
@@ -163,8 +241,20 @@ namespace VetKlinik.Controllers
             return await _randevuServisi.GorebilecegiRandevular(User).FirstOrDefaultAsync(r => r.Id == id);
         }
 
+        // Formdaki tarih ve saati birleştirir, saat geçersizse hata ekler
+        private DateTime BaslangicOku(RandevuAlVM form)
+        {
+            if (form.Tarih == null || form.Saat == null)
+                return default;   // boş alan hatasını [Required] zaten verdi
+
+            if (!TimeOnly.TryParseExact(form.Saat, "HH:mm", out var saat))
+                ModelState.AddModelError(nameof(RandevuAlVM.Saat), "Geçerli bir saat seçin.");
+
+            return DateOnly.FromDateTime(form.Tarih.Value).ToDateTime(saat);
+        }
+
         // Formda hizmet seçilince çağrılır: o hizmeti veren hekimler (JSON)
-        [Authorize(Roles = VeriTohumlayici.UyeRol)]
+        [Authorize(Roles = UyeVeAdmin)]
         public async Task<IActionResult> Hekimler(int hizmetId)
         {
             var hekimler = await _db.Veterinerler
@@ -177,20 +267,20 @@ namespace VetKlinik.Controllers
         }
 
         // Formda hekim ve tarih seçilince çağrılır: boş saatler (JSON)
-        [Authorize(Roles = VeriTohumlayici.UyeRol)]
-        public async Task<IActionResult> UygunSaatler(int veterinerId, int hizmetId, DateOnly tarih)
+        [Authorize(Roles = UyeVeAdmin)]
+        public async Task<IActionResult> UygunSaatler(int veterinerId, int hizmetId, DateOnly tarih, int? haricRandevuId)
         {
-            var saatler = await _randevuServisi.UygunSaatleriGetir(veterinerId, hizmetId, tarih);
+            var saatler = await _randevuServisi.UygunSaatleriGetir(veterinerId, hizmetId, tarih, haricRandevuId);
             return Json(saatler.Select(s => s.ToString("HH:mm")));
         }
 
         // Açılır listeleri doldurur. Form hatayla geri dönerse seçilenler kaybolmasın diye
         // hekim ve saat listeleri de seçili hizmete/hekime göre dolduruluyor.
-        private async Task ListeleriHazirla(RandevuAlVM form)
+        private async Task ListeleriHazirla(RandevuAlVM form, string sahipId, int? randevuId = null)
         {
-            var kullaniciId = _userManager.GetUserId(User);
+            ViewBag.RandevuId = randevuId;
 
-            var hayvanlar = await _db.EvcilHayvanlar.Where(e => e.SahipId == kullaniciId).OrderBy(e => e.Ad).ToListAsync();
+            var hayvanlar = await _db.EvcilHayvanlar.Where(e => e.SahipId == sahipId).OrderBy(e => e.Ad).ToListAsync();
             ViewBag.Hayvanlar = new SelectList(hayvanlar, "Id", "Ad");
 
             var hizmetler = await _db.Hizmetler.OrderBy(h => h.Ad).ToListAsync();
@@ -205,7 +295,7 @@ namespace VetKlinik.Controllers
             var saatler = new List<string>();
             if (form.VeterinerId != null && form.HizmetId != null && form.Tarih != null)
             {
-                var uygunlar = await _randevuServisi.UygunSaatleriGetir(form.VeterinerId.Value, form.HizmetId.Value, DateOnly.FromDateTime(form.Tarih.Value));
+                var uygunlar = await _randevuServisi.UygunSaatleriGetir(form.VeterinerId.Value, form.HizmetId.Value, DateOnly.FromDateTime(form.Tarih.Value), randevuId);
                 saatler = uygunlar.Select(s => s.ToString("HH:mm")).ToList();
             }
             ViewBag.Saatler = new SelectList(saatler);

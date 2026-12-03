@@ -39,8 +39,9 @@ namespace VetKlinik.Servisler
             return sorgu.Where(r => r.EvcilHayvan!.SahipId == kullaniciId);
         }
 
-        // Seçilen gün için hekimin boş olduğu başlangıç saatlerini döner
-        public async Task<List<TimeOnly>> UygunSaatleriGetir(int veterinerId, int hizmetId, DateOnly gun)
+        // Seçilen gün için hekimin boş olduğu başlangıç saatlerini döner.
+        // haricRandevuId: düzenlenen randevu kendi kendisiyle çakışmasın diye hesaba katılmaz.
+        public async Task<List<TimeOnly>> UygunSaatleriGetir(int veterinerId, int hizmetId, DateOnly gun, int? haricRandevuId = null)
         {
             var saatler = new List<TimeOnly>();
 
@@ -61,7 +62,7 @@ namespace VetKlinik.Servisler
             int baslangicDk = Math.Max(Dakika(klinik.AcilisSaati), Dakika(veteriner.BaslangicSaati));
             int bitisDk = Math.Min(Dakika(klinik.KapanisSaati), Dakika(veteriner.BitisSaati));
 
-            var randevular = await GununRandevulari(veterinerId, gun);
+            var randevular = await GununRandevulari(veterinerId, gun, haricRandevuId);
 
             // hizmet bitmeden mesai bitmeyecek şekilde saatleri tek tek dene
             for (int dk = baslangicDk; dk + hizmet.SureDakika <= bitisDk; dk += AralikDakika)
@@ -120,7 +121,7 @@ namespace VetKlinik.Servisler
             // mesai, geçmiş saat ve çakışma kontrolleri UygunSaatleriGetir içinde yapılıyor
             var uygunSaatler = await UygunSaatleriGetir(veterinerId, hizmetId, DateOnly.FromDateTime(baslangic));
             if (!uygunSaatler.Contains(TimeOnly.FromDateTime(baslangic)))
-                return (null, await NedenUygunDegil(veterinerId, hizmet, baslangic));
+                return (null, await NedenUygunDegil(veterinerId, hizmet, baslangic, null));
 
             var randevu = new Randevu
             {
@@ -136,6 +137,59 @@ namespace VetKlinik.Servisler
             _db.Randevular.Add(randevu);
             await _db.SaveChangesAsync();
             return (randevu, null);
+        }
+
+        // Bekleyen randevuyu değiştirir. Başarılıysa null, değilse hata mesajı döner.
+        public async Task<string?> RandevuGuncelle(int randevuId, int evcilHayvanId, int hizmetId, int veterinerId, DateTime baslangic)
+        {
+            var randevu = await _db.Randevular
+                .Include(r => r.EvcilHayvan)
+                .FirstOrDefaultAsync(r => r.Id == randevuId);
+
+            if (randevu == null)
+                return "Randevu bulunamadı.";
+            if (randevu.Durum != RandevuDurumu.Bekliyor)
+                return "Sadece bekleyen randevular düzenlenebilir.";
+
+            // hayvan değişebilir ama aynı kişinin hayvanı olmalı
+            var hayvan = await _db.EvcilHayvanlar.FindAsync(evcilHayvanId);
+            if (hayvan == null || hayvan.SahipId != randevu.EvcilHayvan!.SahipId)
+                return "Evcil hayvan bulunamadı.";
+
+            var hizmet = await _db.Hizmetler.FindAsync(hizmetId);
+            if (hizmet == null)
+                return "Hizmet bulunamadı.";
+
+            var uygunSaatler = await UygunSaatleriGetir(veterinerId, hizmetId, DateOnly.FromDateTime(baslangic), randevuId);
+            if (!uygunSaatler.Contains(TimeOnly.FromDateTime(baslangic)))
+                return await NedenUygunDegil(veterinerId, hizmet, baslangic, randevuId);
+
+            randevu.EvcilHayvanId = evcilHayvanId;
+            randevu.HizmetId = hizmetId;
+            randevu.VeterinerId = veterinerId;
+            randevu.Tarih = baslangic;
+            randevu.SureDakika = hizmet.SureDakika;
+            randevu.Ucret = hizmet.Ucret;
+
+            await _db.SaveChangesAsync();
+            return null;
+        }
+
+        // Üye sadece bekleyen randevusunu silebilir. Tamamlanan randevuyu admin de silemez,
+        // muayene geçmişi kaybolmasın.
+        public async Task<string?> RandevuSil(int randevuId, bool adminMi)
+        {
+            var randevu = await _db.Randevular.FindAsync(randevuId);
+            if (randevu == null)
+                return "Randevu bulunamadı.";
+            if (randevu.Durum == RandevuDurumu.Tamamlandi)
+                return "Tamamlanmış randevu silinemez.";
+            if (!adminMi && randevu.Durum != RandevuDurumu.Bekliyor)
+                return "Sadece bekleyen randevunuzu silebilirsiniz.";
+
+            _db.Randevular.Remove(randevu);
+            await _db.SaveChangesAsync();
+            return null;
         }
 
         // Bekleyen randevuyu onaylar ya da reddeder. Başarılıysa null, değilse hata mesajı döner.
@@ -177,7 +231,7 @@ namespace VetKlinik.Servisler
         }
 
         // Seçilen saatin neden uygun olmadığını kullanıcıya açıklar
-        private async Task<string> NedenUygunDegil(int veterinerId, Hizmet hizmet, DateTime baslangic)
+        private async Task<string> NedenUygunDegil(int veterinerId, Hizmet hizmet, DateTime baslangic, int? haricRandevuId)
         {
             if (baslangic <= DateTime.Now)
                 return "Geçmiş bir saate randevu alınamaz.";
@@ -191,7 +245,7 @@ namespace VetKlinik.Servisler
             if (!veteriner.Hizmetler.Any(h => h.Id == hizmet.Id))
                 return "Seçilen hekim bu hizmeti vermiyor.";
 
-            var randevular = await GununRandevulari(veterinerId, DateOnly.FromDateTime(baslangic));
+            var randevular = await GununRandevulari(veterinerId, DateOnly.FromDateTime(baslangic), haricRandevuId);
             if (Cakisiyor(randevular, baslangic, hizmet.SureDakika))
                 return "Seçilen saat hekimin başka bir randevusuyla çakışıyor.";
 
@@ -199,13 +253,14 @@ namespace VetKlinik.Servisler
         }
 
         // Reddedilenler hariç, hekimin o günkü randevuları
-        private async Task<List<Randevu>> GununRandevulari(int veterinerId, DateOnly gun)
+        private async Task<List<Randevu>> GununRandevulari(int veterinerId, DateOnly gun, int? haricRandevuId)
         {
             var gunBasi = gun.ToDateTime(TimeOnly.MinValue);
             var ertesiGun = gunBasi.AddDays(1);
 
             return await _db.Randevular
                 .Where(r => r.VeterinerId == veterinerId
+                         && r.Id != haricRandevuId
                          && r.Durum != RandevuDurumu.Reddedildi
                          && r.Tarih >= gunBasi && r.Tarih < ertesiGun)
                 .ToListAsync();

@@ -8,12 +8,16 @@ namespace VetKlinik.Servisler
     {
         IQueryable<Randevu> GorebilecegiRandevular(ClaimsPrincipal kullanici);
 
-        Task<List<TimeOnly>> UygunSaatleriGetir(int veterinerId, int hizmetId, DateOnly gun);
+        Task<List<TimeOnly>> UygunSaatleriGetir(int veterinerId, int hizmetId, DateOnly gun, int? haricRandevuId = null);
 
         Task<List<UygunHekimDto>> UygunHekimleriGetir(int hizmetId, DateOnly gun);
 
         Task<(Randevu? Randevu, string? Hata)> RandevuOlustur(
             string sahipId, int evcilHayvanId, int hizmetId, int veterinerId, DateTime baslangic);
+
+        Task<string?> RandevuGuncelle(int randevuId, int evcilHayvanId, int hizmetId, int veterinerId, DateTime baslangic);
+
+        Task<string?> RandevuSil(int randevuId, bool adminMi);
 
         Task<string?> DurumDegistir(int randevuId, RandevuDurumu yeniDurum);
 

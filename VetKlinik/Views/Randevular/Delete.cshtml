@@ -1,0 +1,15 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Randevuyu Sil";
+}
+
+<h1>Randevuyu Sil</h1>
+
+<div class="alert alert-warning">Bu randevuyu silmek istediğine emin misin?</div>
+
+<partial name="_RandevuBilgisi" model="Model" />
+
+<form asp-action="Delete" method="post">
+    <button type="submit" class="btn btn-danger">Sil</button>
+    <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+</form>

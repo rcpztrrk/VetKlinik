@@ -1,0 +1,41 @@
+@model RandevuAlVM
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="EvcilHayvanId" class="form-label"></label>
+    <select asp-for="EvcilHayvanId" asp-items="ViewBag.Hayvanlar" class="form-select">
+        <option value="">Seçiniz</option>
+    </select>
+    <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="HizmetId" class="form-label"></label>
+    <select asp-for="HizmetId" asp-items="ViewBag.Hizmetler" class="form-select">
+        <option value="">Seçiniz</option>
+    </select>
+    <span asp-validation-for="HizmetId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="VeterinerId" class="form-label"></label>
+    <select asp-for="VeterinerId" asp-items="ViewBag.Hekimler" class="form-select">
+        <option value="">Önce hizmet seçin</option>
+    </select>
+    <span asp-validation-for="VeterinerId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Tarih" class="form-label"></label>
+    <input asp-for="Tarih" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+    <span asp-validation-for="Tarih" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Saat" class="form-label"></label>
+    <select asp-for="Saat" asp-items="ViewBag.Saatler" class="form-select">
+        <option value="">Önce hekim ve tarih seçin</option>
+    </select>
+    <span asp-validation-for="Saat" class="text-danger"></span>
+</div>

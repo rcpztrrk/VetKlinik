@@ -1,4 +1,4 @@
-﻿# Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+# Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
 - **Öğrenci No:** B241210560
 - **Ad Soyad:** Recep Öztürk
@@ -185,7 +185,7 @@ Kullanıcının kim olduğu token'dan okunur, asistan bunu parametre olarak vere
 - [x] Veterinerler: hekim ekleme, hekime giriş hesabı açma, verebildiği hizmetler, mesai saati kontrolü
 - [x] Evcil hayvanlar: üye kendi hayvanlarını ekler/düzenler/siler, başka üyenin kaydına adres çubuğundan id değiştirerek erişemez (404 döner)
 - [x] Aşı kayıtları: kaydı Admin ve Veteriner girer, üye sadece kendi hayvanının aşılarını görür
-- [x] Randevu: uygun saatlerin listelenmesi, hekim mesaisi ve hizmet süresine göre çakışma kontrolü, hekim/admin onayı veya reddi, muayene notu. Kurallar `Servisler/RandevuServisi.cs` içinde
+- [x] Randevu: uygun saatlerin listelenmesi, hekim mesaisi ve hizmet süresine göre çakışma kontrolü, bekleyen randevuyu düzenleme ve silme, hekim/admin onayı veya reddi, muayene notu. Kurallar `Servisler/RandevuServisi.cs` içinde
 - [x] REST API: DTO, LINQ ile filtreleme, uygun HTTP kodları
 - [x] MCP sunucusu: 4 araç, token ile giriş, kullanıcı sadece kendi verisine ulaşır
 - [ ] Ekran görüntüleri

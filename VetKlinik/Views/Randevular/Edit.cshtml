@@ -1,0 +1,21 @@
+@model RandevuAlVM
+@{
+    ViewData["Title"] = "Randevuyu Düzenle";
+}
+
+<h1>Randevuyu Düzenle</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Edit" method="post">
+            <partial name="_RandevuFormu" model="Model" />
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-link">Geri dön</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_RandevuBetigi" />
+}

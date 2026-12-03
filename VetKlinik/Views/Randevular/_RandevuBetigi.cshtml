@@ -1,0 +1,33 @@
+<script>
+    // hizmet değişince o hizmeti veren hekimleri getir
+    $('#HizmetId').change(function () {
+        $('#VeterinerId').html('<option value="">Hekim seçin</option>');
+        $('#Saat').html('<option value="">Önce hekim ve tarih seçin</option>');
+
+        if (!$(this).val()) return;
+
+        $.getJSON('@Url.Action("Hekimler")', { hizmetId: $(this).val() }, function (hekimler) {
+            $.each(hekimler, function (i, h) {
+                $('#VeterinerId').append($('<option>').val(h.id).text(h.adSoyad));
+            });
+        });
+    });
+
+    // hekim ya da tarih değişince boş saatleri getir
+    $('#VeterinerId, #Tarih').change(function () {
+        var veterinerId = $('#VeterinerId').val();
+        var tarih = $('#Tarih').val();
+        if (!veterinerId || !tarih) return;
+
+        $.getJSON('@Url.Action("UygunSaatler")', { veterinerId: veterinerId, hizmetId: $('#HizmetId').val(), tarih: tarih, haricRandevuId: '@ViewBag.RandevuId' }, function (saatler) {
+            if (saatler.length == 0) {
+                $('#Saat').html('<option value="">Bu gün için boş saat yok</option>');
+                return;
+            }
+            $('#Saat').html('<option value="">Saat seçin</option>');
+            $.each(saatler, function (i, s) {
+                $('#Saat').append($('<option>').val(s).text(s));
+            });
+        });
+    });
+</script>

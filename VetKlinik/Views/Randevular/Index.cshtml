@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Randevular";
     bool uyeMi = User.IsInRole("Uye");
+    bool adminMi = User.IsInRole("Admin");
     bool personelMi = User.IsInRole("Admin") || User.IsInRole("Veteriner");
 }
 
@@ -66,6 +67,16 @@ else
                         @if (personelMi && (r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi))
                         {
                             <a asp-action="Muayene" asp-route-id="@r.Id" class="btn btn-sm btn-primary">Muayene Notu</a>
+                        }
+
+                        @if ((uyeMi || adminMi) && r.Durum == RandevuDurumu.Bekliyor)
+                        {
+                            <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                        }
+
+                        @if ((uyeMi && r.Durum == RandevuDurumu.Bekliyor) || (adminMi && r.Durum != RandevuDurumu.Tamamlandi))
+                        {
+                            <a asp-action="Delete" asp-route-id="@r.Id" class="btn btn-sm btn-outline-danger">Sil</a>
                         }
                     </td>
                 </tr>
