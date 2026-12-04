@@ -15,6 +15,8 @@ namespace VetKlinik.Servisler
         Task<(Randevu? Randevu, string? Hata)> RandevuOlustur(
             string sahipId, int evcilHayvanId, int hizmetId, int veterinerId, DateTime baslangic);
 
+        Task<List<HizmetRaporuDto>> HizmetRaporu();
+
         Task<string?> RandevuGuncelle(int randevuId, int evcilHayvanId, int hizmetId, int veterinerId, DateTime baslangic);
 
         Task<string?> RandevuSil(int randevuId, bool adminMi);

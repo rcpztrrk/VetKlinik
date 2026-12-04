@@ -139,6 +139,27 @@ namespace VetKlinik.Servisler
             return (randevu, null);
         }
 
+        // Hizmet türüne göre randevu sayısı ve ciro (reddedilenler hariç).
+        // SQLite decimal toplamayı desteklemediği için gruplama bellekte yapılıyor.
+        public async Task<List<HizmetRaporuDto>> HizmetRaporu()
+        {
+            var randevular = await _db.Randevular
+                .Include(r => r.Hizmet)
+                .Where(r => r.Durum != RandevuDurumu.Reddedildi)
+                .ToListAsync();
+
+            return randevular
+                .GroupBy(r => r.Hizmet!.Ad)
+                .Select(g => new HizmetRaporuDto
+                {
+                    Hizmet = g.Key,
+                    RandevuSayisi = g.Count(),
+                    Ciro = g.Sum(r => r.Ucret)
+                })
+                .OrderByDescending(x => x.Ciro)
+                .ToList();
+        }
+
         // Bekleyen randevuyu değiştirir. Başarılıysa null, değilse hata mesajı döner.
         public async Task<string?> RandevuGuncelle(int randevuId, int evcilHayvanId, int hizmetId, int veterinerId, DateTime baslangic)
         {

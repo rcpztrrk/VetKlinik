@@ -1,0 +1,38 @@
+@page
+@model VetKlinik.Areas.Identity.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Giriş Yap";
+}
+
+<h1>Giriş Yap</h1>
+
+<div class="row">
+    <div class="col-md-5">
+        <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Girdi.Email" class="form-label"></label>
+                <input asp-for="Girdi.Email" class="form-control" autocomplete="username" />
+                <span asp-validation-for="Girdi.Email" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Girdi.Sifre" class="form-label"></label>
+                <input asp-for="Girdi.Sifre" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Girdi.Sifre" class="text-danger"></span>
+            </div>
+            <div class="mb-3 form-check">
+                <input asp-for="Girdi.BeniHatirla" class="form-check-input" />
+                <label asp-for="Girdi.BeniHatirla" class="form-check-label"></label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Giriş Yap</button>
+        </form>
+
+        <p class="mt-3">Hesabın yok mu? <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Üye ol</a></p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

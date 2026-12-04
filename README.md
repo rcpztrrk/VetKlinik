@@ -116,6 +116,7 @@ API veritabanı nesnelerini değil DTO döndürür (`Dtos` klasörü). Randevu u
 | GET | `/api/randevular?durum=&baslangic=&bitis=` | Kullanıcının görebildiği randevular, filtreli | Giriş yapmış |
 | GET | `/api/randevular/{id}` | Tek randevu | Giriş yapmış |
 | POST | `/api/randevular` | Yeni randevu talebi | Üye |
+| GET | `/api/raporlar/hizmetler` | Hizmetlere göre randevu sayısı ve ciro | Admin |
 | GET | `/api/hayvanlar/{id}/asilar` | Hayvanın aşı geçmişi ve yaklaşan aşıları | Giriş yapmış |
 | POST | `/api/giris` | E-posta ve şifreyle token alma (MCP için) | Herkes |
 
@@ -188,6 +189,7 @@ Kullanıcının kim olduğu token'dan okunur, asistan bunu parametre olarak vere
 - [x] Randevu: uygun saatlerin listelenmesi, hekim mesaisi ve hizmet süresine göre çakışma kontrolü, bekleyen randevuyu düzenleme ve silme, hekim/admin onayı veya reddi, muayene notu. Kurallar `Servisler/RandevuServisi.cs` içinde
 - [x] REST API: DTO, LINQ ile filtreleme, uygun HTTP kodları
 - [x] MCP sunucusu: 4 araç, token ile giriş, kullanıcı sadece kendi verisine ulaşır
+- [x] Admin paneli: özet sayılar, bekleyen randevular, hizmetlere göre randevu ve ciro raporu, klinik bilgisi ve çalışma saatleri düzenleme
 - [ ] Ekran görüntüleri
 
 ## Çalıştırma

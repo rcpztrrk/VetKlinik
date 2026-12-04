@@ -1,0 +1,100 @@
+@model List<VetKlinik.Dtos.HizmetRaporuDto>
+@{
+    ViewData["Title"] = "Admin Paneli";
+    var klinik = (Klinik)ViewBag.Klinik;
+    var bekleyenler = (List<Randevu>)ViewBag.Bekleyenler;
+}
+
+<h1>Admin Paneli</h1>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md">
+        <div class="card text-center"><div class="card-body">
+            <div class="display-6">@ViewBag.HizmetSayisi</div>
+            <a asp-controller="Hizmetler" asp-action="Index">Hizmet</a>
+        </div></div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card text-center"><div class="card-body">
+            <div class="display-6">@ViewBag.HekimSayisi</div>
+            <a asp-controller="Veterinerler" asp-action="Index">Hekim</a>
+        </div></div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card text-center"><div class="card-body">
+            <div class="display-6">@ViewBag.UyeSayisi</div>
+            <span>Üye</span>
+        </div></div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card text-center"><div class="card-body">
+            <div class="display-6">@ViewBag.HayvanSayisi</div>
+            <a asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvan</a>
+        </div></div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card text-center border-warning"><div class="card-body">
+            <div class="display-6">@bekleyenler.Count</div>
+            <a asp-controller="Randevular" asp-action="Index">Bekleyen Randevu</a>
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-5">
+        <h2 class="h5">Klinik</h2>
+        <p class="mb-1"><strong>@klinik.Ad</strong></p>
+        <p class="mb-1">Çalışma saatleri: @klinik.AcilisSaati.ToString("HH:mm") - @klinik.KapanisSaati.ToString("HH:mm")</p>
+        <a asp-controller="Klinik" asp-action="Edit" class="btn btn-sm btn-outline-primary">Klinik bilgilerini düzenle</a>
+
+        <h2 class="h5 mt-4">Onay bekleyen randevular</h2>
+        @if (bekleyenler.Count == 0)
+        {
+            <p class="text-muted">Bekleyen randevu yok.</p>
+        }
+        else
+        {
+            <ul class="list-group">
+                @foreach (var r in bekleyenler.Take(5))
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>@r.Tarih.ToString("dd.MM HH:mm") - @r.EvcilHayvan?.Ad, @r.Hizmet?.Ad (@r.Veteriner?.AdSoyad)</span>
+                        <a asp-controller="Randevular" asp-action="Detay" asp-route-id="@r.Id">Detay</a>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="col-md-7">
+        <h2 class="h5">Hizmetlere göre randevu ve ciro</h2>
+        <p class="text-muted small">Reddedilen randevular sayılmıyor.</p>
+        <table class="table table-sm">
+            <thead>
+                <tr><th>Hizmet</th><th class="text-end">Randevu</th><th class="text-end">Ciro</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td>@s.Hizmet</td>
+                        <td class="text-end">@s.RandevuSayisi</td>
+                        <td class="text-end">@s.Ciro.ToString("0.##") TL</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold">
+                    <td>Toplam</td>
+                    <td class="text-end">@Model.Sum(s => s.RandevuSayisi)</td>
+                    <td class="text-end">@Model.Sum(s => s.Ciro).ToString("0.##") TL</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

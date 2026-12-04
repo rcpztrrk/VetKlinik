@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
@@ -29,6 +29,12 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a>
                         </li>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark fw-bold" asp-area="" asp-controller="Admin" asp-action="Index">Admin Paneli</a>
+                            </li>
+                        }
                         @if (User.IsInRole("Uye") || User.IsInRole("Admin") || User.IsInRole("Veteriner"))
                         {
                             <li class="nav-item">
