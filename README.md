@@ -178,6 +178,48 @@ Authorization: Bearer <accessToken>
 
 Kullanıcının kim olduğu token'dan okunur, asistan bunu parametre olarak veremez. Bu yüzden başka bir üyenin hayvanı sorulunca sonuç boş gelir.
 
+**MCP Inspector ile deneme:** Streamable HTTP ile `http://localhost:5228/mcp` adresine `Authorization: Bearer <token>` başlığıyla bağlanıldı, `asi_takvimi` aracı `hayvanAdi = benekli` ile çağrıldı. Kuduz aşısı hem yapılan aşılarda (`gecmis`) hem de sonraki doz tarihi henüz gelmediği için yaklaşan aşılarda (`yaklasan`) görünüyor.
+
+![MCP Inspector](docs/ekran/10_mcp_inspector.png)
+
+## Ekran Görüntüleri
+
+**Ana sayfa:** klinik bilgileri ve hizmetler
+
+![Ana sayfa](docs/ekran/01_ana_sayfa.png)
+
+**Evcil hayvanlarım:** üye sadece kendi hayvanlarını görür
+
+![Evcil hayvanlar](docs/ekran/02_evcil_hayvanlar.png)
+
+**Randevu alma:** hizmet seçilince o hizmeti veren hekimler, hekim ve tarih seçilince boş saatler gelir
+
+![Randevu al](docs/ekran/03_randevu_al.png)
+
+**Randevularım:** bekleyen randevu düzenlenebilir veya silinebilir
+
+![Randevularım](docs/ekran/04_randevularim.png)
+
+**Admin paneli:** özet sayılar, onay bekleyen randevular, hizmetlere göre randevu ve ciro
+
+![Admin paneli](docs/ekran/05_admin_paneli.png)
+
+**Randevu onayı:** admin veya hekim bekleyen randevuyu onaylar ya da reddeder
+
+![Randevu onay](docs/ekran/06_randevu_onay.png)
+
+**Muayene notu:** onaylanan randevuya not girilince randevu tamamlanır
+
+![Muayene notu](docs/ekran/07_muayene_notu.png)
+
+**Aşı kayıtları:** hayvanın aşıları ve sonraki doz tarihi
+
+![Aşı kayıtları](docs/ekran/08_asi_kayitlari.png)
+
+**REST API:** `GET /api/hizmetler` cevabı
+
+![API hizmetler](docs/ekran/09_api_hizmetler.png)
+
 ## Yapılanlar
 
 - [x] Proje iskeleti, veri modeli ve ilk migration
@@ -190,7 +232,8 @@ Kullanıcının kim olduğu token'dan okunur, asistan bunu parametre olarak vere
 - [x] REST API: DTO, LINQ ile filtreleme, uygun HTTP kodları
 - [x] MCP sunucusu: 4 araç, token ile giriş, kullanıcı sadece kendi verisine ulaşır
 - [x] Admin paneli: özet sayılar, bekleyen randevular, hizmetlere göre randevu ve ciro raporu, klinik bilgisi ve çalışma saatleri düzenleme
-- [ ] Ekran görüntüleri
+- [x] Ekran görüntüleri
+- [x] MCP istemcisinden araç çağrısı ekran görüntüsü
 
 ## Çalıştırma
 
