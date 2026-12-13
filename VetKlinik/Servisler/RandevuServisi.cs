@@ -123,6 +123,9 @@ namespace VetKlinik.Servisler
             if (!uygunSaatler.Contains(TimeOnly.FromDateTime(baslangic)))
                 return (null, await NedenUygunDegil(veterinerId, hizmet, baslangic, null));
 
+            if (await HayvanCakisiyor(evcilHayvanId, baslangic, hizmet.SureDakika, null))
+                return (null, "Evcil hayvanın bu saatte başka bir randevusu var.");
+
             var randevu = new Randevu
             {
                 EvcilHayvanId = evcilHayvanId,
@@ -184,6 +187,9 @@ namespace VetKlinik.Servisler
             var uygunSaatler = await UygunSaatleriGetir(veterinerId, hizmetId, DateOnly.FromDateTime(baslangic), randevuId);
             if (!uygunSaatler.Contains(TimeOnly.FromDateTime(baslangic)))
                 return await NedenUygunDegil(veterinerId, hizmet, baslangic, randevuId);
+
+            if (await HayvanCakisiyor(evcilHayvanId, baslangic, hizmet.SureDakika, randevuId))
+                return "Evcil hayvanın bu saatte başka bir randevusu var.";
 
             randevu.EvcilHayvanId = evcilHayvanId;
             randevu.HizmetId = hizmetId;
@@ -285,6 +291,18 @@ namespace VetKlinik.Servisler
                          && r.Durum != RandevuDurumu.Reddedildi
                          && r.Tarih >= gunBasi && r.Tarih < ertesiGun)
                 .ToListAsync();
+        }
+
+        // Aynı hayvan aynı saatte iki farklı hekimden randevu alamasın
+        private async Task<bool> HayvanCakisiyor(int evcilHayvanId, DateTime baslangic, int sureDakika, int? haricRandevuId)
+        {
+            var randevular = await _db.Randevular
+                .Where(r => r.EvcilHayvanId == evcilHayvanId
+                         && r.Id != haricRandevuId
+                         && r.Durum != RandevuDurumu.Reddedildi)
+                .ToListAsync();
+
+            return Cakisiyor(randevular, baslangic, sureDakika);
         }
 
         // İki zaman aralığı çakışıyor mu? (yeni başlangıç < eski bitiş VE eski başlangıç < yeni bitiş)
