@@ -1,5 +1,19 @@
+/* Renkler tek yerde: lacivert ana renk, turuncu vurgu */
+:root {
+  --lacivert: #1f3157;
+  --lacivert-koyu: #17254a;
+  --turuncu: #c2501a;
+  --turuncu-koyu: #a34114;
+  --zemin: #f4f6fa;
+  --cizgi: #dfe4ee;
+  --bs-link-color: #2a4a8a;
+  --bs-link-color-rgb: 42, 74, 138;
+  --bs-link-hover-color: #17254a;
+  --bs-link-hover-color-rgb: 23, 37, 74;
+}
+
 html {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 @media (min-width: 768px) {
@@ -8,24 +22,174 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
-}
-
+/* footer sayfa kısa olsa da altta kalsın */
 body {
-  margin-bottom: 60px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--zemin);
+  color: #26304a;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.sayfa {
+  flex: 1;
+  padding-top: 2rem;
+  padding-bottom: 3rem;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--lacivert);
+  margin-bottom: 1.25rem;
+}
+
+h2, h5 {
+  font-weight: 600;
+  color: var(--lacivert);
+}
+
+/* Üst menü */
+.ust-menu {
+  background-color: var(--lacivert);
+}
+
+.ust-menu .navbar-brand {
+  font-weight: 700;
+  font-size: 1.35rem;
+}
+
+.ust-menu .nav-link {
+  color: #d5dced;
+  border-radius: .5rem;
+  padding: .4rem .8rem;
+}
+
+.ust-menu .nav-link:hover,
+.ust-menu .nav-link.aktif {
+  color: #fff;
+  background-color: rgba(255, 255, 255, .14);
+}
+
+.alt-bilgi {
+  border-top: 1px solid var(--cizgi);
+  background-color: #fff;
+  color: #5c6783;
+  padding: 1.1rem 0;
+}
+
+/* Butonlar */
+.btn {
+  border-radius: .5rem;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--turuncu);
+  --bs-btn-border-color: var(--turuncu);
+  --bs-btn-hover-bg: var(--turuncu-koyu);
+  --bs-btn-hover-border-color: var(--turuncu-koyu);
+  --bs-btn-active-bg: var(--turuncu-koyu);
+  --bs-btn-active-border-color: var(--turuncu-koyu);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--lacivert);
+  --bs-btn-border-color: var(--lacivert);
+  --bs-btn-hover-bg: var(--lacivert);
+  --bs-btn-hover-border-color: var(--lacivert);
+  --bs-btn-active-bg: var(--lacivert-koyu);
+  --bs-btn-active-border-color: var(--lacivert-koyu);
+}
+
+/* Beyaz kutular: tablolar, formlar, kartlar */
+main .table,
+main .col-md-5 > form,
+main .col-md-6 > form,
+main dl.row,
+main .card {
+  background-color: #fff;
+  border: 1px solid var(--cizgi);
+  border-radius: .75rem;
+}
+
+main .col-md-5 > form,
+main .col-md-6 > form {
+  padding: 1.5rem;
+}
+
+main dl.row {
+  margin: 0 0 1.5rem;
+  padding: 1.25rem .75rem .75rem;
+}
+
+main .table {
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+main .table > :not(caption) > * > * {
+  padding: .75rem 1rem;
+}
+
+main .table thead th {
+  background-color: #e9edf6;
+  color: var(--lacivert);
+  font-weight: 600;
+}
+
+main .table > :last-child > tr:last-child > * {
+  border-bottom: 0;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--lacivert);
+  box-shadow: 0 0 0 .2rem rgba(31, 49, 87, .18);
+}
+
+.form-check-input:checked {
+  background-color: var(--lacivert);
+  border-color: var(--lacivert);
+}
+
+/* Ana sayfa */
+.karsilama {
+  background-color: var(--lacivert);
+  color: #fff;
+  border-radius: 1rem;
+  padding: 2.5rem;
+  margin-bottom: 2.5rem;
+}
+
+.karsilama h1 {
+  color: #fff;
+  font-size: 2.3rem;
+}
+
+.klinik-bilgi {
+  background-color: rgba(255, 255, 255, .1);
+  border-radius: .75rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.hizmet-ucret {
+  color: var(--turuncu);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+/* Telefonda geniş tablolar yana kaydırılsın */
+@media (max-width: 767px) {
+  main .table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .karsilama {
+    padding: 1.5rem;
+  }
 }

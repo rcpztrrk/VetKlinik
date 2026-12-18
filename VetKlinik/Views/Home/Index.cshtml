@@ -4,57 +4,59 @@
     var klinik = ViewBag.Klinik as VetKlinik.Models.Klinik;
 }
 
-<div class="p-4 mb-4 bg-light rounded-3">
-    <h1 class="display-6">@(klinik?.Ad ?? "Veteriner Kliniği")</h1>
-    <p class="lead">Evcil dostlarınız için muayene, aşı ve bakım hizmetleri. Randevunuzu internetten alın, hekim onayladığında durumunu takip edin.</p>
+<div class="karsilama">
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-7">
+            <h1>@(klinik?.Ad ?? "Veteriner Kliniği")</h1>
+            <p class="lead">Evcil dostlarınız için muayene, aşı ve bakım hizmetleri. Randevunuzu internetten alın, hekim onayladığında durumunu takip edin.</p>
 
-    @if (klinik != null)
-    {
-        <p class="mb-1"><strong>Çalışma saatleri:</strong> @klinik.AcilisSaati.ToString("HH:mm") - @klinik.KapanisSaati.ToString("HH:mm")</p>
-        @if (!string.IsNullOrEmpty(klinik.Adres))
-        {
-            <p class="mb-1"><strong>Adres:</strong> @klinik.Adres</p>
-        }
-        @if (!string.IsNullOrEmpty(klinik.Telefon))
-        {
-            <p class="mb-1"><strong>Telefon:</strong> @klinik.Telefon</p>
-        }
-    }
-    <p><strong>Hekim sayısı:</strong> @ViewBag.HekimSayisi</p>
-
-    @if (User.IsInRole("Uye"))
-    {
-        <a asp-controller="Randevular" asp-action="Create" class="btn btn-primary">Randevu Al</a>
-        <a asp-controller="EvcilHayvanlar" asp-action="Index" class="btn btn-outline-primary">Evcil Hayvanlarım</a>
-    }
-    else if (User.Identity?.IsAuthenticated != true)
-    {
-        <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-primary">Üye Ol</a>
-        <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-primary">Giriş Yap</a>
-    }
-    else
-    {
-        <a asp-controller="Randevular" asp-action="Index" class="btn btn-primary">Randevulara Git</a>
-    }
+            @if (User.IsInRole("Uye"))
+            {
+                <a asp-controller="Randevular" asp-action="Create" class="btn btn-primary">Randevu Al</a>
+                <a asp-controller="EvcilHayvanlar" asp-action="Index" class="btn btn-outline-light">Evcil Hayvanlarım</a>
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-primary">Üye Ol</a>
+                <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-light">Giriş Yap</a>
+            }
+            else
+            {
+                <a asp-controller="Randevular" asp-action="Index" class="btn btn-primary">Randevulara Git</a>
+            }
+        </div>
+        <div class="col-lg-5">
+            <div class="klinik-bilgi">
+                @if (klinik != null)
+                {
+                    <p class="mb-2"><strong>Çalışma saatleri:</strong> @klinik.AcilisSaati.ToString("HH:mm") - @klinik.KapanisSaati.ToString("HH:mm")</p>
+                    @if (!string.IsNullOrEmpty(klinik.Adres))
+                    {
+                        <p class="mb-2"><strong>Adres:</strong> @klinik.Adres</p>
+                    }
+                    @if (!string.IsNullOrEmpty(klinik.Telefon))
+                    {
+                        <p class="mb-2"><strong>Telefon:</strong> @klinik.Telefon</p>
+                    }
+                }
+                <p class="mb-0"><strong>Hekim sayısı:</strong> @ViewBag.HekimSayisi</p>
+            </div>
+        </div>
+    </div>
 </div>
 
-<h2 class="h4">Hizmetlerimiz</h2>
-<table class="table">
-    <thead>
-        <tr>
-            <th>Hizmet</th>
-            <th>Süre</th>
-            <th>Ücret</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var h in Model)
-        {
-            <tr>
-                <td>@h.Ad</td>
-                <td>@h.SureDakika dk</td>
-                <td>@h.Ucret.ToString("0.##") TL</td>
-            </tr>
-        }
-    </tbody>
-</table>
+<h2 class="h4 mb-3">Hizmetlerimiz</h2>
+<div class="row g-3">
+    @foreach (var h in Model)
+    {
+        <div class="col-sm-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h3 class="h5">@h.Ad</h3>
+                    <p class="text-muted mb-2">@h.SureDakika dakika</p>
+                    <div class="hizmet-ucret">@h.Ucret.ToString("0.##") TL</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

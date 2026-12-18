@@ -1,3 +1,7 @@
+@{
+    // menüde bulunulan sayfayı işaretlemek için
+    var sayfa = ViewContext.RouteData.Values["controller"]?.ToString();
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -11,37 +15,37 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
+        <nav class="navbar navbar-expand-lg navbar-dark ust-menu">
+            <div class="container">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">VetKlinik</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu"
+                        aria-expanded="false" aria-label="Menüyü aç">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div id="menu" class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                            <a class="nav-link @(sayfa == "Home" ? "aktif" : "")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Hizmetler" asp-action="Index">Hizmetler</a>
+                            <a class="nav-link @(sayfa == "Hizmetler" ? "aktif" : "")" asp-area="" asp-controller="Hizmetler" asp-action="Index">Hizmetler</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a>
+                            <a class="nav-link @(sayfa == "Veterinerler" ? "aktif" : "")" asp-area="" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a>
                         </li>
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark fw-bold" asp-area="" asp-controller="Admin" asp-action="Index">Admin Paneli</a>
+                                <a class="nav-link @(sayfa == "Admin" ? "aktif" : "")" asp-area="" asp-controller="Admin" asp-action="Index">Admin Paneli</a>
                             </li>
                         }
                         @if (User.IsInRole("Uye") || User.IsInRole("Admin") || User.IsInRole("Veteriner"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a>
+                                <a class="nav-link @(sayfa == "EvcilHayvanlar" ? "aktif" : "")" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Randevular" asp-action="Index">Randevular</a>
+                                <a class="nav-link @(sayfa == "Randevular" ? "aktif" : "")" asp-area="" asp-controller="Randevular" asp-action="Index">Randevular</a>
                             </li>
                         }
                     </ul>
@@ -50,13 +54,13 @@
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+    <div class="container sayfa">
+        <main role="main">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
+    <footer class="alt-bilgi">
         <div class="container">
             &copy; 2026 - VetKlinik - Web Programlama Proje Ödevi
         </div>
